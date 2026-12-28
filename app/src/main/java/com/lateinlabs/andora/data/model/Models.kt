@@ -127,7 +127,8 @@ data class WifiDetails(
     val dns1: String,
     val dns2: String,
     val linkSpeedMbps: Int = 0,
-    val interfaceName: String = "wlan0"
+    val interfaceName: String = "wlan0",
+    val dhcpServerIp: String = ""
 ) {
     val signalPercentage: Int
         get() = when {
@@ -357,6 +358,7 @@ data class PingPacket(
     val ttl: Int = 64
 )
 
+@Serializable
 data class TracerouteHop(
     val hop: Int,
     val ip: String,
@@ -408,3 +410,123 @@ data class UserSettings(
     val autoCheckUpdates: Boolean = false,
     val onboardingCompleted: Boolean = false
 )
+
+// --- Traceroute Network Topology ---
+@Serializable
+data class TopologyTrace(
+    val target: String,
+    val targetIp: String,
+    val hops: List<TracerouteHop>,
+    val tracedAtMs: Long = System.currentTimeMillis()
+)
+
+enum class TopologyNodeKind { LOCAL_DEVICE, GATEWAY, ROUTER_HOP, TARGET }
+
+data class TopologyNode(
+    val id: String,
+    val label: String,
+    val ip: String,
+    val kind: TopologyNodeKind,
+    val depth: Int,
+    val rttMs: Int,
+    val subtitle: String = ""
+)
+
+data class TopologyEdge(
+    val fromId: String,
+    val toId: String,
+    val rttMs: Int,
+    val isTimeout: Boolean = false
+)
+
+data class TopologyGraph(
+    val nodes: List<TopologyNode> = emptyList(),
+    val edges: List<TopologyEdge> = emptyList(),
+    val maxDepth: Int = 0
+)
+
+// --- Known Networks & Device Merging ---
+@Serializable
+data class KnownDeviceRecord(
+    val id: String,
+    val primaryIp: String,
+    val ipHistory: List<String> = emptyList(),
+    val mac: String = "00:00:00:00:00:00",
+    val vendor: String = "Unbekannt",
+    val hostnames: List<String> = emptyList(),
+    val mdnsNames: List<String> = emptyList(),
+    val deviceType: String? = null,
+    val osFingerprint: String? = null,
+    val openPortNumbers: List<Int> = emptyList(),
+    val customAlias: String? = null,
+    val firstSeenMs: Long = System.currentTimeMillis(),
+    val lastSeenMs: Long = System.currentTimeMillis(),
+    val seenCount: Int = 1,
+    val mergeReasons: List<String> = emptyList()
+) {
+    val hasMac: Boolean get() = mac.isNotBlank() && mac != "00:00:00:00:00:00"
+
+    val displayName: String
+        get() = when {
+            !customAlias.isNullOrBlank() -> customAlias
+            hostnames.isNotEmpty() -> hostnames.first()
+            mdnsNames.isNotEmpty() -> mdnsNames.first()
+            vendor.isNotBlank() && vendor != "Unbekannt" -> "$vendor Gerät"
+            else -> primaryIp
+        }
+}
+
+@Serializable
+data class KnownNetwork(
+    val id: String,
+    val ssid: String,
+    val bssid: String,
+    val subnetPrefix: String,
+    val gatewayIp: String,
+    val localIpHistory: List<String> = emptyList(),
+    val firstSeenMs: Long = System.currentTimeMillis(),
+    val lastSeenMs: Long = System.currentTimeMillis(),
+    val visitCount: Int = 1,
+    val devices: List<KnownDeviceRecord> = emptyList()
+)
+
+// --- Defensive ARP-Change & Rogue-DHCP Guard ---
+@Serializable
+enum class GuardSeverity { CRITICAL, WARNING, INFO }
+
+@Serializable
+enum class GuardAlertType {
+    GATEWAY_MAC_CHANGED,
+    ARP_MAC_FLIP,
+    DUPLICATE_MAC_IP,
+    ROGUE_DHCP_CANDIDATE,
+    DNS_SERVER_CHANGED
+}
+
+@Serializable
+data class GuardAlert(
+    val id: String,
+    val type: GuardAlertType,
+    val severity: GuardSeverity,
+    val title: String,
+    val description: String,
+    val targetIp: String,
+    val previousValue: String? = null,
+    val currentValue: String? = null,
+    val recommendation: String,
+    val detectedAtMs: Long = System.currentTimeMillis(),
+    val acknowledged: Boolean = false
+)
+
+@Serializable
+data class NetworkGuardBaseline(
+    val networkId: String,
+    val networkLabel: String,
+    val gatewayIp: String,
+    val gatewayMac: String,
+    val dhcpServerIp: String,
+    val dnsServers: List<String> = emptyList(),
+    val ipToMac: Map<String, String> = emptyMap(),
+    val savedAtMs: Long = System.currentTimeMillis()
+)
+

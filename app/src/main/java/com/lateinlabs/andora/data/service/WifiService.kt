@@ -103,6 +103,17 @@ class WifiService(private val context: Context) {
             if (hasWifi) "WPA2/WPA3" else "LAN"
         }
         val linkSpeed = wifiInfo?.linkSpeed ?: 0
+        val dhcpServerIp = runCatching {
+            val lpDhcp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                linkProps?.dhcpServerAddress?.hostAddress
+            } else {
+                null
+            }
+            lpDhcp?.takeIf { it.isNotBlank() && it != "0.0.0.0" } ?: run {
+                val raw = wifiManager?.dhcpInfo?.serverAddress ?: 0
+                if (raw == 0) "" else "${raw and 0xFF}.${(raw shr 8) and 0xFF}.${(raw shr 16) and 0xFF}.${(raw shr 24) and 0xFF}"
+            }
+        }.getOrDefault("")
 
         return WifiDetails(
             ssid = ssid,
@@ -117,7 +128,8 @@ class WifiService(private val context: Context) {
             dns1 = dnsServers.getOrElse(0) { "—" },
             dns2 = dnsServers.getOrElse(1) { "—" },
             linkSpeedMbps = linkSpeed,
-            interfaceName = ifaceName
+            interfaceName = ifaceName,
+            dhcpServerIp = dhcpServerIp
         )
     }
 

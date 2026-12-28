@@ -21,10 +21,13 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,10 +50,15 @@ import com.lateinlabs.andora.ui.theme.andoraColors
 @Composable
 fun ToolsScreen(
     rootStatus: RootStatus,
+    knownNetworkCount: Int = 0,
+    activeGuardAlerts: Int = 0,
     onOpenPortScanner: () -> Unit,
     onOpenSecurity: () -> Unit,
     onOpenDiscovery: () -> Unit,
     onOpenPassiveDiscovery: () -> Unit,
+    onOpenTopology: () -> Unit,
+    onOpenKnownNetworks: () -> Unit,
+    onOpenNetworkGuard: () -> Unit,
     onOpenMonitoring: () -> Unit,
     onOpenWol: () -> Unit,
     onOpenDiagnostics: () -> Unit,
@@ -94,6 +102,24 @@ fun ToolsScreen(
                     testTag = "tool_passive",
                     onClick = onOpenPassiveDiscovery
                 )
+                GroupDivider()
+                ToolListRow(
+                    icon = Icons.Rounded.Hub,
+                    title = "Netzwerktopologie",
+                    subtitle = "Interaktive Karte aus Traceroute-Hops & LAN-Geräten",
+                    testTag = "tool_topology",
+                    onClick = onOpenTopology
+                )
+                GroupDivider()
+                ToolListRow(
+                    icon = Icons.Rounded.History,
+                    title = "Bekannte Netzwerke",
+                    subtitle = "IP-Verlauf, Sichtungen & Geräte-Zusammenführung",
+                    badgeText = if (knownNetworkCount > 0) "$knownNetworkCount" else null,
+                    badgeColor = MaterialTheme.colorScheme.primary,
+                    testTag = "tool_known_networks",
+                    onClick = onOpenKnownNetworks
+                )
             }
         }
 
@@ -125,6 +151,16 @@ fun ToolsScreen(
         }
         item {
             ToolGroupCard {
+                ToolListRow(
+                    icon = Icons.Rounded.Shield,
+                    title = "LAN-Wächter",
+                    subtitle = "Erkennung von ARP-, DNS- & DHCP-Änderungen (defensiv)",
+                    badgeText = if (activeGuardAlerts > 0) "$activeGuardAlerts Warn." else null,
+                    badgeColor = if (activeGuardAlerts > 0) semantic.warning else semantic.online,
+                    testTag = "tool_network_guard",
+                    onClick = onOpenNetworkGuard
+                )
+                GroupDivider()
                 ToolListRow(
                     icon = Icons.Rounded.Security,
                     title = "Sicherheits-Audit",

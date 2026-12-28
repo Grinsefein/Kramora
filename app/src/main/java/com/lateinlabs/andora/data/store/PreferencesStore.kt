@@ -7,8 +7,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lateinlabs.andora.data.model.BugNote
+import com.lateinlabs.andora.data.model.GuardAlert
+import com.lateinlabs.andora.data.model.KnownNetwork
 import com.lateinlabs.andora.data.model.MonitoredHost
+import com.lateinlabs.andora.data.model.NetworkGuardBaseline
 import com.lateinlabs.andora.data.model.NetworkSnapshot
+import com.lateinlabs.andora.data.model.TopologyTrace
 import com.lateinlabs.andora.data.model.UserSettings
 import com.lateinlabs.andora.data.model.WolTarget
 import kotlinx.coroutines.flow.Flow
@@ -30,6 +34,10 @@ class PreferencesStore(private val context: Context) {
         val BUG_NOTES = stringPreferencesKey("bug_notes_json")
         val IGNORED_IPS = stringPreferencesKey("ignored_ips_json")
         val GITHUB_PAT = stringPreferencesKey("github_pat_local")
+        val TOPOLOGY_TRACES = stringPreferencesKey("topology_traces_json")
+        val KNOWN_NETWORKS = stringPreferencesKey("known_networks_json")
+        val GUARD_BASELINES = stringPreferencesKey("guard_baselines_json")
+        val GUARD_ALERTS = stringPreferencesKey("guard_alerts_json")
     }
 
     val settingsFlow: Flow<UserSettings> = context.andoraDataStore.data.map { prefs ->
@@ -71,6 +79,27 @@ class PreferencesStore(private val context: Context) {
         prefs[Keys.GITHUB_PAT].orEmpty()
     }
 
+    val topologyTracesFlow: Flow<List<TopologyTrace>> = context.andoraDataStore.data.map { prefs ->
+        prefs[Keys.TOPOLOGY_TRACES]?.let { runCatching { json.decodeFromString<List<TopologyTrace>>(it) }.getOrNull() }
+            ?: emptyList()
+    }
+
+    val knownNetworksFlow: Flow<List<KnownNetwork>> = context.andoraDataStore.data.map { prefs ->
+        prefs[Keys.KNOWN_NETWORKS]?.let { runCatching { json.decodeFromString<List<KnownNetwork>>(it) }.getOrNull() }
+            ?: emptyList()
+    }
+
+    val guardBaselinesFlow: Flow<Map<String, NetworkGuardBaseline>> = context.andoraDataStore.data.map { prefs ->
+        prefs[Keys.GUARD_BASELINES]?.let {
+            runCatching { json.decodeFromString<Map<String, NetworkGuardBaseline>>(it) }.getOrNull()
+        } ?: emptyMap()
+    }
+
+    val guardAlertsFlow: Flow<List<GuardAlert>> = context.andoraDataStore.data.map { prefs ->
+        prefs[Keys.GUARD_ALERTS]?.let { runCatching { json.decodeFromString<List<GuardAlert>>(it) }.getOrNull() }
+            ?: emptyList()
+    }
+
     suspend fun saveSettings(settings: UserSettings) {
         context.andoraDataStore.edit { it[Keys.SETTINGS] = json.encodeToString(settings) }
     }
@@ -104,5 +133,21 @@ class PreferencesStore(private val context: Context) {
             if (token.isBlank()) it.remove(Keys.GITHUB_PAT)
             else it[Keys.GITHUB_PAT] = token
         }
+    }
+
+    suspend fun saveTopologyTraces(traces: List<TopologyTrace>) {
+        context.andoraDataStore.edit { it[Keys.TOPOLOGY_TRACES] = json.encodeToString(traces) }
+    }
+
+    suspend fun saveKnownNetworks(networks: List<KnownNetwork>) {
+        context.andoraDataStore.edit { it[Keys.KNOWN_NETWORKS] = json.encodeToString(networks) }
+    }
+
+    suspend fun saveGuardBaselines(baselines: Map<String, NetworkGuardBaseline>) {
+        context.andoraDataStore.edit { it[Keys.GUARD_BASELINES] = json.encodeToString(baselines) }
+    }
+
+    suspend fun saveGuardAlerts(alerts: List<GuardAlert>) {
+        context.andoraDataStore.edit { it[Keys.GUARD_ALERTS] = json.encodeToString(alerts) }
     }
 }

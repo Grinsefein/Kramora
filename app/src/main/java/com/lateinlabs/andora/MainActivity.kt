@@ -70,7 +70,9 @@ import com.lateinlabs.andora.ui.screens.BugReportScreen
 import com.lateinlabs.andora.ui.screens.DeviceDetailScreen
 import com.lateinlabs.andora.ui.screens.DiagnosticsScreen
 import com.lateinlabs.andora.ui.screens.DiscoveryScreen
+import com.lateinlabs.andora.ui.screens.KnownNetworksScreen
 import com.lateinlabs.andora.ui.screens.MonitoringScreen
+import com.lateinlabs.andora.ui.screens.NetworkGuardScreen
 import com.lateinlabs.andora.ui.screens.OnboardingScreen
 import com.lateinlabs.andora.ui.screens.PassiveDiscoveryScreen
 import com.lateinlabs.andora.ui.screens.PortScannerScreen
@@ -81,6 +83,7 @@ import com.lateinlabs.andora.ui.screens.SettingsScreen
 import com.lateinlabs.andora.ui.screens.SignalStrengthScreen
 import com.lateinlabs.andora.ui.screens.ToolLogScreen
 import com.lateinlabs.andora.ui.screens.ToolsScreen
+import com.lateinlabs.andora.ui.screens.TopologyScreen
 import com.lateinlabs.andora.ui.screens.UpdateScreen
 import com.lateinlabs.andora.ui.screens.WifiScreen
 import com.lateinlabs.andora.ui.screens.WolScreen
@@ -103,6 +106,9 @@ private sealed interface AppRoute {
     data object ToolLogs : AppRoute
     data object BugReport : AppRoute
     data object RootDiagnostics : AppRoute
+    data object Topology : AppRoute
+    data object KnownNetworks : AppRoute
+    data object NetworkGuard : AppRoute
 }
 
 private data class NavTab(
@@ -130,6 +136,9 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
     val alertDiff by viewModel.pendingAlertDiff.collectAsState()
     val isScanning by viewModel.isScanning.collectAsState()
     val rootStatus by viewModel.rootStatus.collectAsState()
+    val knownNetworks by viewModel.knownNetworks.collectAsState()
+    val guardAlerts by viewModel.guardAlerts.collectAsState()
+    val activeGuardAlerts = remember(guardAlerts) { guardAlerts.count { !it.acknowledged } }
     val isDark = when (settings.themeMode) {
         AppThemeMode.DARK -> true
         AppThemeMode.LIGHT -> false
@@ -237,9 +246,12 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                 }
                             },
                             actions = {
-                                if (alertDiff != null) {
+                                if (alertDiff != null || activeGuardAlerts > 0) {
                                     IconButton(
-                                        onClick = { navigateTo(AppRoute.Monitoring) },
+                                        onClick = {
+                                            if (activeGuardAlerts > 0) navigateTo(AppRoute.NetworkGuard)
+                                            else navigateTo(AppRoute.Monitoring)
+                                        },
                                         modifier = Modifier.testTag("topbar_alert_button")
                                     ) {
                                         Icon(
@@ -366,10 +378,15 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                                     )
                                                     2 -> ToolsScreen(
                                                         rootStatus = rootStatus,
+                                                        knownNetworkCount = knownNetworks.size,
+                                                        activeGuardAlerts = activeGuardAlerts,
                                                         onOpenPortScanner = { navigateTo(AppRoute.PortScanner()) },
                                                         onOpenSecurity = { navigateTo(AppRoute.Security) },
                                                         onOpenDiscovery = { navigateTo(AppRoute.Discovery) },
                                                         onOpenPassiveDiscovery = { navigateTo(AppRoute.PassiveDiscovery) },
+                                                        onOpenTopology = { navigateTo(AppRoute.Topology) },
+                                                        onOpenKnownNetworks = { navigateTo(AppRoute.KnownNetworks) },
+                                                        onOpenNetworkGuard = { navigateTo(AppRoute.NetworkGuard) },
                                                         onOpenMonitoring = { navigateTo(AppRoute.Monitoring) },
                                                         onOpenWol = { navigateTo(AppRoute.Wol()) },
                                                         onOpenDiagnostics = { navigateTo(AppRoute.Diagnostics) },
@@ -446,6 +463,29 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                             onBack = ::goHome
                                         )
                                         AppRoute.RootDiagnostics -> RootDiagnosticsScreen(
+                                            viewModel = viewModel,
+                                            onBack = ::goHome,
+                                            onShowMessage = ::showMessage
+                                        )
+                                        AppRoute.Topology -> TopologyScreen(
+                                            viewModel = viewModel,
+                                            onBack = ::goHome,
+                                            onOpenPortScanner = { ip ->
+                                                viewModel.updatePortScannerTarget(ip)
+                                                navigateTo(AppRoute.PortScanner(ip))
+                                            },
+                                            onShowMessage = ::showMessage
+                                        )
+                                        AppRoute.KnownNetworks -> KnownNetworksScreen(
+                                            viewModel = viewModel,
+                                            onBack = ::goHome,
+                                            onOpenPortScanner = { ip ->
+                                                viewModel.updatePortScannerTarget(ip)
+                                                navigateTo(AppRoute.PortScanner(ip))
+                                            },
+                                            onShowMessage = ::showMessage
+                                        )
+                                        AppRoute.NetworkGuard -> NetworkGuardScreen(
                                             viewModel = viewModel,
                                             onBack = ::goHome,
                                             onShowMessage = ::showMessage

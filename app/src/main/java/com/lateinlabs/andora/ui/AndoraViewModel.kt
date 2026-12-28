@@ -7,9 +7,12 @@ import com.lateinlabs.andora.data.model.AppThemeMode
 import com.lateinlabs.andora.data.model.BugNote
 import com.lateinlabs.andora.data.model.DeviceStatus
 import com.lateinlabs.andora.data.model.DeviceVulnReport
+import com.lateinlabs.andora.data.model.GuardAlert
+import com.lateinlabs.andora.data.model.KnownNetwork
 import com.lateinlabs.andora.data.model.MonitoredHost
 import com.lateinlabs.andora.data.model.NetworkDevice
 import com.lateinlabs.andora.data.model.NetworkDiff
+import com.lateinlabs.andora.data.model.NetworkGuardBaseline
 import com.lateinlabs.andora.data.model.NetworkSnapshot
 import com.lateinlabs.andora.data.model.NsdDiscoveredService
 import com.lateinlabs.andora.data.model.PortScanResult
@@ -17,15 +20,20 @@ import com.lateinlabs.andora.data.model.PortStatus
 import com.lateinlabs.andora.data.model.ScanSpeed
 import com.lateinlabs.andora.data.model.SsdpDevice
 import com.lateinlabs.andora.data.model.ToolLogEntry
+import com.lateinlabs.andora.data.model.TopologyTrace
+import com.lateinlabs.andora.data.model.TracerouteHop
 import com.lateinlabs.andora.data.model.UptimeRecord
 import com.lateinlabs.andora.data.model.UserSettings
 import com.lateinlabs.andora.data.model.WifiChannelOccupancy
 import com.lateinlabs.andora.data.model.WifiDetails
 import com.lateinlabs.andora.data.model.WolTarget
 import com.lateinlabs.andora.data.service.ArpEntry
+import com.lateinlabs.andora.data.service.DiagnosticsService
 import com.lateinlabs.andora.data.service.ExportService
 import com.lateinlabs.andora.data.service.GitHubRelease
+import com.lateinlabs.andora.data.service.KnownNetworksService
 import com.lateinlabs.andora.data.service.MacVendorService
+import com.lateinlabs.andora.data.service.NetworkGuardService
 import com.lateinlabs.andora.data.service.NetworkScannerService
 import com.lateinlabs.andora.data.service.NsdDiscoveryService
 import com.lateinlabs.andora.data.service.PatDiagnosticsReport
@@ -117,6 +125,18 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
     val githubPat: StateFlow<String> = store.githubPatFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
+    val topologyTraces: StateFlow<List<TopologyTrace>> = store.topologyTracesFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val knownNetworks: StateFlow<List<KnownNetwork>> = store.knownNetworksFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val guardBaselines: StateFlow<Map<String, NetworkGuardBaseline>> = store.guardBaselinesFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val guardAlerts: StateFlow<List<GuardAlert>> = store.guardAlertsFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     private val _devices = MutableStateFlow<List<NetworkDevice>>(emptyList())
     val devices: StateFlow<List<NetworkDevice>> = _devices.asStateFlow()
 
@@ -198,9 +218,22 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
     private val _interfaceDump = MutableStateFlow("")
     val interfaceDump: StateFlow<String> = _interfaceDump.asStateFlow()
 
+    private val _isTracingTopology = MutableStateFlow(false)
+    val isTracingTopology: StateFlow<Boolean> = _isTracingTopology.asStateFlow()
+
+    private val _topologyTraceStatus = MutableStateFlow("")
+    val topologyTraceStatus: StateFlow<String> = _topologyTraceStatus.asStateFlow()
+
+    private val _isCheckingGuard = MutableStateFlow(false)
+    val isCheckingGuard: StateFlow<Boolean> = _isCheckingGuard.asStateFlow()
+
+    private val _lastGuardCheckMs = MutableStateFlow<Long?>(null)
+    val lastGuardCheckMs: StateFlow<Long?> = _lastGuardCheckMs.asStateFlow()
+
     private var scanJob: Job? = null
     private var portScanJob: Job? = null
     private var autoRefreshJob: Job? = null
+    private var topologyJob: Job? = null
     private var initialLaunchScanDone = false
     private var initialUpdateCheckDone = false
 
@@ -233,6 +266,7 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
         scanJob?.cancel()
         portScanJob?.cancel()
         autoRefreshJob?.cancel()
+        topologyJob?.cancel()
     }
 
     private fun configureAutoRefresh(s: UserSettings) {
@@ -545,6 +579,8 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
                     updateDeviceListFromScan(discoveredMap, previousOnline)
                 }
                 computeRogueDiff(prefix, discoveredMap.values.toList())
+                updateKnownNetworksFromScan(details, prefix, discoveredMap.values.toList())
+                evaluateGuardWithArp(details, prefix, arpEntries, silent = true)
                 _scanStatusLabel.value = "Fertig · ${discoveredMap.size} Geräte online"
                 _scanProgress.value = 1f
                 addLog("SCAN", "INFO", "Scan abgeschlossen: ${discoveredMap.size} Geräte gefunden.")
@@ -1039,6 +1075,243 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
                 val file = ExportService.exportLogsJson(getApplication(), logs)
                 ExportService.shareFile(getApplication(), file, "application/json")
             }
+        }
+    }
+
+    // --- Traceroute Network Topology ---
+    fun runTopologyTrace(target: String, onDone: (Boolean) -> Unit = {}) {
+        val clean = target.trim()
+        if (!DiagnosticsService.isValidTarget(clean)) {
+            _topologyTraceStatus.value = "Ungültiges Ziel."
+            onDone(false)
+            return
+        }
+        topologyJob?.cancel()
+        topologyJob = viewModelScope.launch {
+            _isTracingTopology.value = true
+            _topologyTraceStatus.value = "Starte Traceroute zu $clean…"
+            val hops = mutableListOf<TracerouteHop>()
+            try {
+                val resolvedIp = withContext(Dispatchers.IO) {
+                    runCatching { InetAddress.getByName(clean).hostAddress }.getOrNull().orEmpty()
+                }.ifBlank { clean }
+
+                DiagnosticsService.traceroute(clean, maxHops = 16).collect { hop ->
+                    hops.add(hop)
+                    _topologyTraceStatus.value = "Hop ${hop.hop} → ${if (hop.ip == "*") "Timeout" else hop.ip}"
+                }
+
+                val trace = TopologyTrace(
+                    target = clean,
+                    targetIp = resolvedIp,
+                    hops = hops.toList(),
+                    tracedAtMs = System.currentTimeMillis()
+                )
+                val updated = (listOf(trace) + topologyTraces.value.filterNot { it.target.equals(clean, ignoreCase = true) }).take(15)
+                store.saveTopologyTraces(updated)
+                _topologyTraceStatus.value = "Fertig · ${hops.size} Hops nach $clean"
+                addLog("TOPOLOGY", "INFO", "Traceroute nach $clean gespeichert (${hops.size} Hops).")
+                onDone(true)
+            } catch (_: CancellationException) {
+                _topologyTraceStatus.value = "Traceroute abgebrochen."
+                onDone(false)
+            } catch (e: Exception) {
+                _topologyTraceStatus.value = "Fehler: ${e.message ?: "Unbekannt"}"
+                addLog("TOPOLOGY", "ERROR", "Traceroute fehlgeschlagen: ${e.message}")
+                onDone(false)
+            } finally {
+                _isTracingTopology.value = false
+            }
+        }
+    }
+
+    fun runQuickTopologyTraces(onDone: (Int) -> Unit = {}) {
+        val targets = buildList {
+            _wifiDetails.value?.gatewayIp?.takeIf { it.isNotBlank() }?.let { add(it) }
+            add("1.1.1.1")
+            add("8.8.8.8")
+        }.distinct()
+        topologyJob?.cancel()
+        topologyJob = viewModelScope.launch {
+            _isTracingTopology.value = true
+            var completed = 0
+            try {
+                for (target in targets) {
+                    _topologyTraceStatus.value = "Pfad ${completed + 1}/${targets.size}: $target…"
+                    val resolvedIp = withContext(Dispatchers.IO) {
+                        runCatching { InetAddress.getByName(target).hostAddress }.getOrNull().orEmpty()
+                    }.ifBlank { target }
+                    val hops = mutableListOf<TracerouteHop>()
+                    DiagnosticsService.traceroute(target, maxHops = 14).collect { hop ->
+                        hops.add(hop)
+                        _topologyTraceStatus.value = "$target · Hop ${hop.hop} (${if (hop.ip == "*") "*" else hop.ip})"
+                    }
+                    val trace = TopologyTrace(target = target, targetIp = resolvedIp, hops = hops.toList())
+                    val updated = (listOf(trace) + topologyTraces.value.filterNot { it.target.equals(target, ignoreCase = true) }).take(15)
+                    store.saveTopologyTraces(updated)
+                    completed++
+                }
+                _topologyTraceStatus.value = "$completed Pfade aktualisiert."
+                addLog("TOPOLOGY", "INFO", "Schnell-Topologie abgeschlossen ($completed Ziele).")
+                onDone(completed)
+            } catch (_: CancellationException) {
+                _topologyTraceStatus.value = "Abgebrochen."
+            } finally {
+                _isTracingTopology.value = false
+            }
+        }
+    }
+
+    fun cancelTopologyTrace() {
+        topologyJob?.cancel()
+        _isTracingTopology.value = false
+        _topologyTraceStatus.value = "Abgebrochen."
+    }
+
+    fun deleteTopologyTrace(target: String) {
+        viewModelScope.launch {
+            store.saveTopologyTraces(topologyTraces.value.filterNot { it.target == target })
+        }
+    }
+
+    fun clearTopologyTraces() {
+        viewModelScope.launch {
+            store.saveTopologyTraces(emptyList())
+            _topologyTraceStatus.value = ""
+        }
+    }
+
+    // --- Known Networks History & Device Merging ---
+    private suspend fun updateKnownNetworksFromScan(
+        wifi: WifiDetails?,
+        prefix: String,
+        devices: List<NetworkDevice>
+    ) {
+        val updated = KnownNetworksService.upsertNetworkScan(
+            existingNetworks = knownNetworks.value,
+            wifi = wifi,
+            subnetPrefix = prefix,
+            scannedDevices = devices,
+            nsdServices = _nsdServices.value,
+            aliases = aliases.value
+        )
+        store.saveKnownNetworks(updated)
+    }
+
+    fun mergeKnownDevices(networkId: String, primaryId: String, secondaryId: String) {
+        viewModelScope.launch {
+            val updated = knownNetworks.value.map { net ->
+                if (net.id == networkId) KnownNetworksService.mergeTwoRecords(net, primaryId, secondaryId) else net
+            }
+            store.saveKnownNetworks(updated)
+            addLog("NETWORKS", "INFO", "Zwei Geräteeinträge manuell zusammengeführt.")
+        }
+    }
+
+    fun deleteKnownNetwork(networkId: String) {
+        viewModelScope.launch {
+            store.saveKnownNetworks(knownNetworks.value.filterNot { it.id == networkId })
+        }
+    }
+
+    fun clearKnownNetworks() {
+        viewModelScope.launch {
+            store.saveKnownNetworks(emptyList())
+        }
+    }
+
+    // --- Defensive ARP-Change & Rogue-DHCP Guard ---
+    fun runNetworkGuardCheck(silent: Boolean = false, onDone: (Int) -> Unit = {}) {
+        if (_isCheckingGuard.value) return
+        viewModelScope.launch {
+            _isCheckingGuard.value = true
+            val details = withContext(Dispatchers.IO) { wifiService.getWifiDetails(settings.value.customInterfaceName) }
+            _wifiDetails.value = details
+            val arp = RootService.readArpTable(_rootStatus.value.isRootGranted, macVendorService)
+            _arpTable.value = arp
+            val prefix = details?.localIp?.let { NetworkScannerService.subnetPrefixOf(it) }.orEmpty()
+            val foundCount = evaluateGuardWithArp(details, prefix, arp, silent)
+            _isCheckingGuard.value = false
+            onDone(foundCount)
+        }
+    }
+
+    private suspend fun evaluateGuardWithArp(
+        details: WifiDetails?,
+        subnetPrefix: String,
+        arpEntries: List<ArpEntry>,
+        silent: Boolean
+    ): Int {
+        val netId = if (details != null && subnetPrefix.isNotBlank()) {
+            KnownNetworksService.networkIdFor(details, subnetPrefix)
+        } else {
+            ""
+        }
+        val baseline = if (netId.isNotBlank()) guardBaselines.value[netId] else null
+        val freshAlerts = NetworkGuardService.analyze(details, arpEntries, baseline)
+        val existingAckIds = guardAlerts.value.filter { it.acknowledged }.map { it.id }.toSet()
+        val merged = freshAlerts.map { alert ->
+            if (alert.id in existingAckIds) alert.copy(acknowledged = true) else alert
+        }
+        store.saveGuardAlerts(merged)
+        _lastGuardCheckMs.value = System.currentTimeMillis()
+        if (!silent) {
+            addLog(
+                "GUARD",
+                if (merged.any { !it.acknowledged }) "WARN" else "INFO",
+                "Sicherheitsprüfung abgeschlossen: ${merged.count { !it.acknowledged }} aktive Hinweise (${arpEntries.size} ARP-Einträge)."
+            )
+        } else if (merged.any { !it.acknowledged }) {
+            addLog("GUARD", "WARN", "LAN-Wächter meldet ${merged.count { !it.acknowledged }} Auffälligkeiten.")
+        }
+        return merged.count { !it.acknowledged }
+    }
+
+    fun saveCurrentGuardBaseline(onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        viewModelScope.launch {
+            _isCheckingGuard.value = true
+            val details = withContext(Dispatchers.IO) { wifiService.getWifiDetails(settings.value.customInterfaceName) }
+            _wifiDetails.value = details
+            if (details == null || details.localIp.isBlank()) {
+                _isCheckingGuard.value = false
+                onResult(false, "Keine aktive Netzwerkverbindung.")
+                return@launch
+            }
+            val arp = RootService.readArpTable(_rootStatus.value.isRootGranted, macVendorService)
+            _arpTable.value = arp
+            val prefix = NetworkScannerService.subnetPrefixOf(details.localIp)
+            val netId = KnownNetworksService.networkIdFor(details, prefix)
+            val baseline = NetworkGuardService.createBaseline(netId, details, arp)
+            store.saveGuardBaselines(guardBaselines.value + (netId to baseline))
+            store.saveGuardAlerts(emptyList())
+            _lastGuardCheckMs.value = System.currentTimeMillis()
+            _isCheckingGuard.value = false
+            addLog(
+                "GUARD",
+                "INFO",
+                "Basislinie für ${details.ssid} gespeichert (${arp.size} ARP-Einträge, Gateway-MAC: ${baseline.gatewayMac.ifBlank { "nicht lesbar" }})."
+            )
+            onResult(true, "Basislinie für ${details.ssid} gespeichert.")
+        }
+    }
+
+    fun acknowledgeGuardAlert(alertId: String) {
+        viewModelScope.launch {
+            store.saveGuardAlerts(
+                guardAlerts.value.map { if (it.id == alertId) it.copy(acknowledged = true) else it }
+            )
+        }
+    }
+
+    fun clearGuardAlerts() {
+        viewModelScope.launch {
+            store.saveGuardAlerts(emptyList())
+        }
+    }
+
+    fun deleteGuardBaseline(networkId: String) {
+        viewModelScope.launch {
+            store.saveGuardBaselines(guardBaselines.value - networkId)
         }
     }
 }
