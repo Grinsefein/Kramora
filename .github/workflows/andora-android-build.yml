@@ -1,0 +1,247 @@
+name: Andora Android Release Build
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      target_abi:
+        description: "Target Android ABI to build"
+        required: false
+        default: "both"
+        type: choice
+        options:
+          - both
+          - arm64-v8a
+          - armeabi-v7a
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  ANDROID_COMPILE_SDK: "36"
+  ANDROID_BUILD_TOOLS: "36.0.0"
+
+jobs:
+  pr-check:
+    name: PR Compile Check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Compile debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+  prepare-matrix:
+    name: Select Target ABIs
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      abis: ${{ steps.set-abis.outputs.abis }}
+      version: ${{ steps.read-version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read versionName from app/build.gradle.kts
+        id: read-version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          else
+            VERSION="$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+            VERSION="${VERSION:-0.0.0}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: ${VERSION}"
+
+      - name: Determine ABI matrix
+        id: set-abis
+        run: |
+          SELECTED="${{ inputs.target_abi || 'both' }}"
+          case "${SELECTED}" in
+            arm64-v8a)
+              echo 'abis=["arm64-v8a"]' >> "$GITHUB_OUTPUT"
+              ;;
+            armeabi-v7a)
+              echo 'abis=["armeabi-v7a"]' >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo 'abis=["arm64-v8a","armeabi-v7a"]' >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+  build-release:
+    name: Build Release APK (${{ matrix.abi }})
+    needs: prepare-matrix
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJson(needs.prepare-matrix.outputs.abis) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Ensure debug keystore exists for fallback signing
+        run: |
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkey -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build release APK for ${{ matrix.abi }}
+        run: ./gradlew :app:assembleRelease -PtargetAbis="${{ matrix.abi }}" --stacktrace
+
+      - name: Stage and optionally sign release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ needs.prepare-matrix.outputs.version }}
+          ABI: ${{ matrix.abi }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          RAW_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name "*${ABI}*-release*.apk" | head -n1)"
+          if [ -z "${RAW_APK}" ] || [ ! -f "${RAW_APK}" ]; then
+            RAW_APK="$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n1)"
+          fi
+          if [ -z "${RAW_APK}" ] || [ ! -f "${RAW_APK}" ]; then
+            echo "ERROR: No release APK found for ${ABI}" >&2
+            ls -la app/build/outputs/apk/release || true
+            exit 1
+          fi
+
+          OUT_APK="dist/andora-v${VERSION}-${ABI}.apk"
+          cp "${RAW_APK}" "${OUT_APK}"
+
+          if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
+            SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            BUILD_TOOLS_DIR="${SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS}"
+            if [ ! -d "${BUILD_TOOLS_DIR}" ]; then
+              BUILD_TOOLS_DIR="$(ls -d "${SDK_ROOT}/build-tools/"* | sort -V | tail -n1)"
+            fi
+
+            KEYSTORE_FILE="${RUNNER_TEMP}/release.keystore"
+            printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
+
+            "${BUILD_TOOLS_DIR}/zipalign" -f -p 4 "${OUT_APK}" "${OUT_APK}.aligned"
+            mv "${OUT_APK}.aligned" "${OUT_APK}"
+
+            "${BUILD_TOOLS_DIR}/apksigner" sign \
+              --ks "${KEYSTORE_FILE}" \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --ks-pass "env:KEYSTORE_PASSWORD" \
+              --key-pass "env:KEY_PASSWORD" \
+              "${OUT_APK}"
+
+            "${BUILD_TOOLS_DIR}/apksigner" verify --print-certs "${OUT_APK}"
+            rm -f "${KEYSTORE_FILE}"
+            echo "Signed ${OUT_APK} with release keystore from GitHub Secrets." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "⚠️ Release signing secrets not configured; keeping Gradle debug-signed APK (${OUT_APK}). Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD for consistent release signing." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          (cd dist && sha256sum "andora-v${VERSION}-${ABI}.apk" > "andora-v${VERSION}-${ABI}.apk.sha256")
+          ls -lh dist/
+
+      - name: Upload release APK artifact (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: andora-${{ matrix.abi }}-release
+          path: |
+            dist/andora-v${{ needs.prepare-matrix.outputs.version }}-${{ matrix.abi }}.apk
+            dist/andora-v${{ needs.prepare-matrix.outputs.version }}-${{ matrix.abi }}.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [prepare-matrix, build-release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all release APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: andora-*-release
+          merge-multiple: true
+          path: release-assets
+
+      - name: Combine SHA-256 checksums
+        run: |
+          cd release-assets
+          cat *.sha256 > SHA256SUMS.txt
+          rm -f *.sha256
+          ls -lh
+
+      - name: Create GitHub Release and attach APKs
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Andora ${{ github.ref_name }}"
+          generate_release_notes: true
+          files: |
+            release-assets/*.apk
+            release-assets/SHA256SUMS.txt

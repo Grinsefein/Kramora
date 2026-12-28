@@ -53,6 +53,21 @@ android {
         compose = true
         buildConfig = true
     }
+
+    val targetAbis = (project.findProperty("targetAbis") as? String)
+        ?.split(",")
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+    if (!targetAbis.isNullOrEmpty()) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include(*targetAbis.toTypedArray())
+                isUniversalApk = false
+            }
+        }
+    }
 }
 
 kotlin {
