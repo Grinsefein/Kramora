@@ -129,8 +129,7 @@ fun PassiveDiscoveryScreen(
             items(visible, key = { "${it.ip}:${it.port}:${it.type}:${it.name}" }) { svc ->
                 Surface(
                     shape = AsymmetricCardShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     Row(
                         modifier = Modifier

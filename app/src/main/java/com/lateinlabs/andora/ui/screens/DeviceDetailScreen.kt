@@ -142,8 +142,7 @@ fun DeviceDetailScreen(
             Surface(
                 shape = AsymmetricHeroShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                tonalElevation = 2.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                tonalElevation = 2.dp
             ) {
                 Row(
                     modifier = Modifier
@@ -258,8 +257,7 @@ fun DeviceDetailScreen(
         item {
             Surface(
                 shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DetailRow("IPv4-Adresse", device.ip, mono = true)
@@ -310,8 +308,7 @@ fun DeviceDetailScreen(
             item {
                 Surface(
                     shape = AsymmetricCardShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     Text(
                         text = "Noch keine offenen Ports erfasst. Starte einen Port-Scan für diesen Host.",
@@ -326,8 +323,7 @@ fun DeviceDetailScreen(
                 val isWeb = p.port in setOf(80, 443, 8080, 8443, 8000, 8008)
                 Surface(
                     shape = AsymmetricCompactShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     Row(
                         modifier = Modifier

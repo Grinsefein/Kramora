@@ -128,8 +128,7 @@ fun OnboardingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = AsymmetricHeroShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                tonalElevation = 2.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                tonalElevation = 2.dp
             ) {
                 Column(
                     modifier = Modifier

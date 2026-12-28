@@ -124,8 +124,7 @@ fun SignalStrengthScreen(
         item {
             Surface(
                 shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Row(
@@ -178,8 +177,7 @@ fun SignalStrengthScreen(
         item {
             Surface(
                 shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(

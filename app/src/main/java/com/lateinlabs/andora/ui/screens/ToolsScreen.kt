@@ -1,9 +1,6 @@
 package com.lateinlabs.andora.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Hearing
@@ -28,32 +26,22 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lateinlabs.andora.data.service.RootStatus
 import com.lateinlabs.andora.ui.components.ExpressivePillBadge
-import com.lateinlabs.andora.ui.components.ExpressiveStaggeredEntrance
 import com.lateinlabs.andora.ui.components.SectionEyebrow
-import com.lateinlabs.andora.ui.components.expressivePressScale
-import com.lateinlabs.andora.ui.theme.AsymmetricCardShape
-import com.lateinlabs.andora.ui.theme.AsymmetricCompactShape
-import com.lateinlabs.andora.ui.theme.AsymmetricHeroShape
-import com.lateinlabs.andora.ui.theme.ExpressiveAmber
-import com.lateinlabs.andora.ui.theme.ExpressiveEmerald
-import com.lateinlabs.andora.ui.theme.ExpressivePillShape
 import com.lateinlabs.andora.ui.theme.andoraColors
 
 @Composable
@@ -73,161 +61,110 @@ fun ToolsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            ExpressiveStaggeredEntrance(0) {
-                Column {
-                    Text(
-                        text = "Werkzeuge",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Übersichtlich gegliedert in Erkennung, Überwachung, Sicherheit und Root-Diagnose.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            SectionEyebrow(title = "Scannen & Erkennen")
         }
-
-        // 1. Schnellzugriff
         item {
-            ExpressiveStaggeredEntrance(1) {
-                FeaturedToolHeroCard(
+            ToolGroupCard {
+                ToolListRow(
                     icon = Icons.Rounded.Radar,
-                    badge = "Schnellzugriff",
                     title = "Port Scanner",
-                    subtitle = "Zweistufiger TCP-Connect-Scan mit Banner-Erkennung, OS-Hinweis und flexibler Port-Syntax.",
-                    accent = MaterialTheme.colorScheme.primary,
+                    subtitle = "TCP-Connect-Scan mit Banner-Erkennung & OS-Hinweis",
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                     testTag = "tool_port_scanner",
                     onClick = onOpenPortScanner
+                )
+                GroupDivider()
+                ToolListRow(
+                    icon = Icons.Rounded.Cast,
+                    title = "UPnP / SSDP",
+                    subtitle = "Router, TVs und Drucker via M-SEARCH finden",
+                    testTag = "tool_ssdp",
+                    onClick = onOpenDiscovery
+                )
+                GroupDivider()
+                ToolListRow(
+                    icon = Icons.Rounded.Hearing,
+                    title = "Passive mDNS-Erkennung",
+                    subtitle = "Lokale Dienste über Android NsdManager",
+                    testTag = "tool_passive",
+                    onClick = onOpenPassiveDiscovery
                 )
             }
         }
 
-        // 2. Geräte & Erkennung
         item {
-            SectionEyebrow(title = "Geräte & Erkennung", accentColor = semantic.accentViolet)
+            SectionEyebrow(title = "Überwachung & Steuerung")
         }
         item {
-            ExpressiveStaggeredEntrance(2) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BentoToolTile(
-                        icon = Icons.Rounded.Cast,
-                        title = "UPnP / SSDP",
-                        subtitle = "Router, TVs & Drucker via M-SEARCH",
-                        accent = semantic.accentViolet,
-                        testTag = "tool_ssdp",
-                        onClick = onOpenDiscovery,
-                        modifier = Modifier.weight(1f)
-                    )
-                    BentoToolTile(
-                        icon = Icons.Rounded.Hearing,
-                        title = "Passive mDNS",
-                        subtitle = "Dienste via Android NsdManager",
-                        accent = semantic.accentBlue,
-                        testTag = "tool_passive",
-                        onClick = onOpenPassiveDiscovery,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            ToolGroupCard {
+                ToolListRow(
+                    icon = Icons.Rounded.MonitorHeart,
+                    title = "Monitoring & Snapshots",
+                    subtitle = "Uptime, Latenzverlauf und Netzwerk-Diffs",
+                    testTag = "tool_monitoring",
+                    onClick = onOpenMonitoring
+                )
+                GroupDivider()
+                ToolListRow(
+                    icon = Icons.Rounded.PowerSettingsNew,
+                    title = "Wake-on-LAN",
+                    subtitle = "Magic Packets und gespeicherte Ziele",
+                    testTag = "tool_wol",
+                    onClick = onOpenWol
+                )
             }
         }
 
-        // 3. Überwachung & Steuerung
         item {
-            SectionEyebrow(title = "Überwachung & Steuerung", accentColor = semantic.online)
+            SectionEyebrow(title = "Sicherheit & Diagnose")
         }
         item {
-            ExpressiveStaggeredEntrance(3) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BentoToolTile(
-                        icon = Icons.Rounded.MonitorHeart,
-                        title = "Monitoring",
-                        subtitle = "Uptime, Latenz & Snapshot-Diffs",
-                        accent = semantic.online,
-                        testTag = "tool_monitoring",
-                        onClick = onOpenMonitoring,
-                        modifier = Modifier.weight(1f)
-                    )
-                    BentoToolTile(
-                        icon = Icons.Rounded.PowerSettingsNew,
-                        title = "Wake-on-LAN",
-                        subtitle = "Magic Packets & gespeicherte Ziele",
-                        accent = semantic.warning,
-                        testTag = "tool_wol",
-                        onClick = onOpenWol,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            ToolGroupCard {
+                ToolListRow(
+                    icon = Icons.Rounded.Security,
+                    title = "Sicherheits-Audit",
+                    subtitle = "Offene Dienste und Banner auf Risiken prüfen",
+                    testTag = "tool_security",
+                    onClick = onOpenSecurity
+                )
+                GroupDivider()
+                ToolListRow(
+                    icon = Icons.Rounded.Terminal,
+                    title = "Diagnose-Konsole",
+                    subtitle = "Ping, Traceroute und DNS-Abfragen",
+                    testTag = "tool_diagnostics",
+                    onClick = onOpenDiagnostics
+                )
             }
         }
 
-        // 4. Sicherheit & Diagnose
         item {
-            SectionEyebrow(title = "Sicherheit & Diagnose", accentColor = MaterialTheme.colorScheme.primary)
+            SectionEyebrow(title = "System & Root-Diagnose")
         }
         item {
-            ExpressiveStaggeredEntrance(4) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BentoToolTile(
-                        icon = Icons.Rounded.Security,
-                        title = "Sicherheits-Audit",
-                        subtitle = "Offene Dienste & Banner prüfen",
-                        accent = semantic.online,
-                        testTag = "tool_security",
-                        onClick = onOpenSecurity,
-                        modifier = Modifier.weight(1f)
-                    )
-                    BentoToolTile(
-                        icon = Icons.Rounded.Terminal,
-                        title = "Diagnose-Konsole",
-                        subtitle = "Ping, Traceroute & RFC-1035 DNS",
-                        accent = MaterialTheme.colorScheme.primary,
-                        testTag = "tool_diagnostics",
-                        onClick = onOpenDiagnostics,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            val badgeText = when {
+                rootStatus.isRootGranted -> "Root aktiv"
+                rootStatus.hasSuBinary -> "Nicht frei"
+                rootStatus.checked -> "Standard"
+                else -> "Prüfen"
             }
-        }
-
-        // 5. Erweitert (Root-Diagnose)
-        item {
-            SectionEyebrow(title = "Erweitert · Root-Diagnose", accentColor = ExpressiveAmber)
-        }
-        item {
-            ExpressiveStaggeredEntrance(5) {
-                val badgeText = when {
-                    rootStatus.isRootGranted -> "Root aktiv"
-                    rootStatus.hasSuBinary -> "Nicht freigegeben"
-                    rootStatus.checked -> "Standard"
-                    else -> "Prüfen"
-                }
-                val badgeColor = when {
-                    rootStatus.isRootGranted -> ExpressiveEmerald
-                    rootStatus.hasSuBinary -> ExpressiveAmber
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                WideStatusToolCard(
+            val badgeColor = when {
+                rootStatus.isRootGranted -> semantic.online
+                rootStatus.hasSuBinary -> semantic.warning
+                else -> MaterialTheme.colorScheme.primary
+            }
+            ToolGroupCard {
+                ToolListRow(
                     icon = Icons.Rounded.AdminPanelSettings,
                     title = "Root & Kernel-Diagnose",
-                    subtitle = "Schreibgeschützte ARP/Nachbartabelle (MAC & Hersteller), Routing-Tabelle, aktive Sockets und Interfaces.",
+                    subtitle = "ARP/Nachbartabelle, Routen, Sockets & Interfaces (nur lesend)",
                     badgeText = badgeText,
-                    accent = badgeColor,
+                    badgeColor = badgeColor,
                     testTag = "tool_root_diagnostics",
                     onClick = onOpenRootDiagnostics
                 )
@@ -239,237 +176,89 @@ fun ToolsScreen(
 }
 
 @Composable
-private fun FeaturedToolHeroCard(
-    icon: ImageVector,
-    badge: String,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val badgeBg = accent.copy(alpha = 0.16f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
-
+private fun ToolGroupCard(content: @Composable () -> Unit) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .expressivePressScale(interactionSource)
-            .testTag(testTag)
-            .clip(AsymmetricHeroShape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        shape = AsymmetricHeroShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = ExpressivePillShape,
-                    color = badgeBg
-                ) {
-                    Text(
-                        text = badge,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accent
-                    )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = accent,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = "Öffnen",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(54.dp)
-                        .clip(AsymmetricCompactShape)
-                        .background(badgeBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(28.dp))
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
         }
     }
 }
 
 @Composable
-private fun BentoToolTile(
+private fun GroupDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    )
+}
+
+@Composable
+private fun ToolListRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    accent: Color,
     testTag: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    iconTint: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    badgeText: String? = null,
+    badgeColor: Color = MaterialTheme.colorScheme.primary
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val iconBg = accent.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
-
-    Surface(
-        modifier = modifier
-            .height(158.dp)
-            .expressivePressScale(interactionSource)
-            .testTag(testTag)
-            .clip(AsymmetricCardShape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        shape = AsymmetricCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(AsymmetricCompactShape)
-                        .background(iconBg),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-                }
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WideStatusToolCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    badgeText: String,
-    accent: Color,
-    testTag: String,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val iconBg = accent.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
-
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .expressivePressScale(interactionSource)
+            .clickable(onClick = onClick)
             .testTag(testTag)
-            .clip(AsymmetricCardShape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        shape = AsymmetricCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 1.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = CircleShape,
+            color = containerColor,
+            modifier = Modifier.size(40.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(AsymmetricCompactShape)
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    ExpressivePillBadge(text = badgeText, color = accent)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = "Öffnen",
-                tint = accent,
-                modifier = Modifier.size(20.dp)
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (badgeText != null) {
+                    ExpressivePillBadge(text = badgeText, color = badgeColor)
+                }
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }

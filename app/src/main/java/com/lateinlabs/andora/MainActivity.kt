@@ -9,16 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -26,19 +17,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Radar
@@ -55,9 +38,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -75,21 +59,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lateinlabs.andora.data.model.AppThemeMode
 import com.lateinlabs.andora.ui.AndoraViewModel
-import com.lateinlabs.andora.ui.components.ExpressivePulseDot
 import com.lateinlabs.andora.ui.components.M3EMotion
-import com.lateinlabs.andora.ui.components.expressivePressScale
 import com.lateinlabs.andora.ui.screens.BugReportScreen
 import com.lateinlabs.andora.ui.screens.DeviceDetailScreen
 import com.lateinlabs.andora.ui.screens.DiagnosticsScreen
@@ -109,9 +85,6 @@ import com.lateinlabs.andora.ui.screens.UpdateScreen
 import com.lateinlabs.andora.ui.screens.WifiScreen
 import com.lateinlabs.andora.ui.screens.WolScreen
 import com.lateinlabs.andora.ui.theme.AndoraTheme
-import com.lateinlabs.andora.ui.theme.AsymmetricLogoShape
-import com.lateinlabs.andora.ui.theme.ExpressivePillShape
-import com.lateinlabs.andora.ui.theme.PlusJakartaSans
 import com.lateinlabs.andora.ui.theme.andoraColors
 import kotlinx.coroutines.launch
 
@@ -193,7 +166,6 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
             return@AndoraTheme
         }
 
-        val haptics = LocalHapticFeedback.current
         var selectedTab by remember { mutableIntStateOf(0) }
         var route by remember { mutableStateOf<AppRoute>(AppRoute.Main) }
         var isForwardNav by remember { mutableStateOf(true) }
@@ -202,9 +174,6 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
 
         fun navigateTo(target: AppRoute) {
             isForwardNav = target !is AppRoute.Main
-            if (target !is AppRoute.Main) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            }
             route = target
         }
 
@@ -224,7 +193,7 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
             listOf(
                 NavTab("Scan", Icons.Rounded.Radar, Icons.Outlined.Radar, "nav_scan"),
                 NavTab("WLAN", Icons.Rounded.Wifi, Icons.Outlined.Wifi, "nav_wifi"),
-                NavTab("Tools", Icons.Rounded.Build, Icons.Outlined.Build, "nav_tools"),
+                NavTab("Werkzeuge", Icons.Rounded.Build, Icons.Outlined.Build, "nav_tools"),
                 NavTab("Optionen", Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
             )
         }
@@ -247,51 +216,22 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                 containerColor = MaterialTheme.colorScheme.background
                             ),
                             title = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(AsymmetricLogoShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Radar,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            modifier = Modifier.size(21.dp)
-                                        )
-                                        if (isScanning) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .align(Alignment.TopEnd)
-                                                    .padding(3.dp)
-                                            ) {
-                                                ExpressivePulseDot(
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    isPulsing = true,
-                                                    size = 6.dp
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Spacer(Modifier.width(11.dp))
-                                    Column {
+                                Column {
+                                    Text(
+                                        text = when (selectedTab) {
+                                            0 -> "Andora"
+                                            1 -> "WLAN"
+                                            2 -> "Werkzeuge"
+                                            else -> "Einstellungen"
+                                        },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (selectedTab == 0 && isScanning) {
                                         Text(
-                                            text = "Andora",
-                                            fontFamily = PlusJakartaSans,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 20.sp,
-                                            letterSpacing = 0.sp
-                                        )
-                                        Text(
-                                            text = if (isScanning) "Scan läuft…" else "Netzwerk-Scanner",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = if (isScanning) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            }
+                                            text = "Netzwerk wird durchsucht…",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                 }
@@ -310,10 +250,7 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                     }
                                 }
                                 IconButton(
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.toggleThemeMode()
-                                    },
+                                    onClick = { viewModel.toggleThemeMode() },
                                     modifier = Modifier.testTag("topbar_theme_toggle")
                                 ) {
                                     Icon(
@@ -327,16 +264,31 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                 },
                 bottomBar = {
                     if (!useRail && route is AppRoute.Main) {
-                        ExpressiveFloatingBottomBar(
-                            tabs = tabs,
-                            selectedIndex = selectedTab,
-                            onSelect = { idx ->
-                                if (selectedTab != idx) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    selectedTab = idx
-                                }
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            tonalElevation = 0.dp
+                        ) {
+                            tabs.forEachIndexed { idx, tab ->
+                                val selected = selectedTab == idx
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { selectedTab = idx },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = tab.label
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = tab.label,
+                                            maxLines = 1
+                                        )
+                                    },
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
                             }
-                        )
+                        }
                     }
                 }
             ) { innerPadding ->
@@ -347,7 +299,7 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                 ) {
                     if (useRail && route is AppRoute.Main) {
                         NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ) {
                             Spacer(Modifier.weight(0.2f))
@@ -355,29 +307,14 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                 val selected = selectedTab == idx
                                 NavigationRailItem(
                                     selected = selected,
-                                    onClick = {
-                                        if (selectedTab != idx) {
-                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            selectedTab = idx
-                                        }
-                                    },
+                                    onClick = { selectedTab = idx },
                                     icon = {
                                         Icon(
-                                            if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                             contentDescription = tab.label
                                         )
                                     },
-                                    label = {
-                                        Text(
-                                            tab.label,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                        )
-                                    },
-                                    colors = NavigationRailItemDefaults.colors(
-                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary
-                                    ),
+                                    label = { Text(tab.label, maxLines = 1) },
                                     modifier = Modifier.testTag(tab.testTag)
                                 )
                             }
@@ -516,106 +453,6 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                     }
                                 }
                             }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExpressiveFloatingBottomBar(
-    tabs: List<NavTab>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 520.dp)
-                .height(68.dp),
-            shape = ExpressivePillShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            shadowElevation = 6.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(6.dp)
-            ) {
-                val itemWidth = maxWidth / tabs.size
-                val indicatorOffset by animateDpAsState(
-                    targetValue = itemWidth * selectedIndex,
-                    animationSpec = spring(dampingRatio = 0.68f, stiffness = 420f),
-                    label = "floating_nav_indicator"
-                )
-
-                // Sliding active pill capsule
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorOffset)
-                        .width(itemWidth)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    tabs.forEachIndexed { idx, tab ->
-                        val selected = selectedIndex == idx
-                        val interactionSource = remember { MutableInteractionSource() }
-                        val contentColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            animationSpec = tween(180),
-                            label = "nav_item_color"
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .expressivePressScale(interactionSource, pressedScale = 0.92f)
-                                .clip(CircleShape)
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = null,
-                                    onClick = { onSelect(idx) }
-                                )
-                                .testTag(tab.testTag),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tab.label,
-                                tint = contentColor,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = tab.label,
-                                color = contentColor,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
-                                maxLines = 1
-                            )
                         }
                     }
                 }

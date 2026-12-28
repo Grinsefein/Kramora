@@ -250,8 +250,7 @@ fun RootDiagnosticsScreen(
         item {
             Surface(
                 shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     CapabilityRow("Subnetz-Scan, Port-Scanner & DNS", "Ohne Root", true)
@@ -293,8 +292,7 @@ fun RootDiagnosticsScreen(
                     items(arpEntries, key = { "${it.ip}_${it.mac}" }) { entry ->
                         Surface(
                             shape = AsymmetricCompactShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
                             Row(
                                 modifier = Modifier
@@ -380,8 +378,7 @@ fun RootDiagnosticsScreen(
                     items(sockets, key = { "${it.protocol}_${it.localAddress}_${it.remoteAddress}_${it.state}" }) { s ->
                         Surface(
                             shape = AsymmetricCompactShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {

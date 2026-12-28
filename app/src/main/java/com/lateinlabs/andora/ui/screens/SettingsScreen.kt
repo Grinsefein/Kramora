@@ -1,9 +1,6 @@
 package com.lateinlabs.andora.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DataObject
@@ -31,6 +30,7 @@ import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,28 +44,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lateinlabs.andora.data.model.AppThemeMode
 import com.lateinlabs.andora.data.model.ScanSpeed
 import com.lateinlabs.andora.data.service.UpdateService
 import com.lateinlabs.andora.ui.AndoraViewModel
-import com.lateinlabs.andora.ui.components.ExpressiveStaggeredEntrance
 import com.lateinlabs.andora.ui.components.SectionEyebrow
-import com.lateinlabs.andora.ui.components.expressivePressScale
-import com.lateinlabs.andora.ui.theme.AsymmetricCardShape
-import com.lateinlabs.andora.ui.theme.AsymmetricCompactShape
-import com.lateinlabs.andora.ui.theme.ExpressiveAmber
 import com.lateinlabs.andora.ui.theme.ExpressiveChipShape
-import com.lateinlabs.andora.ui.theme.ExpressiveEmerald
-import com.lateinlabs.andora.ui.theme.ExpressivePurple
-import com.lateinlabs.andora.ui.theme.DmSans
 
 @Composable
 fun SettingsScreen(
@@ -87,83 +76,66 @@ fun SettingsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        item {
-            ExpressiveStaggeredEntrance(0) {
-                Text("Einstellungen", style = MaterialTheme.typography.headlineLarge)
-            }
-        }
-
-        // System, Updates & Diagnostics Quick Links
         item { SectionEyebrow(title = "System, Updates & Diagnose") }
         item {
-            ExpressiveStaggeredEntrance(1) {
-                SettingsLinkCard(
+            SettingsGroupCard {
+                SettingsListRow(
                     icon = Icons.Rounded.AdminPanelSettings,
                     title = "Root-Status & Kernel-Diagnose",
                     subtitle = when {
                         rootStatus.isRootGranted -> "Root aktiv (${rootStatus.rootManager ?: "su"}) · ARP, Routen & Sockets"
-                        rootStatus.hasSuBinary -> "su gefunden, aber nicht freigegeben · Tippen zum Prüfen"
-                        rootStatus.checked -> "Standard-Modus ohne Root · Tippen für Details"
+                        rootStatus.hasSuBinary -> "su gefunden, aber nicht freigegeben"
+                        rootStatus.checked -> "Standard-Modus ohne Root"
                         else -> "Root-Verfügbarkeit prüfen & ARP-Tabelle öffnen"
                     },
-                    accent = if (rootStatus.isRootGranted) ExpressiveEmerald else ExpressiveAmber,
                     testTag = "settings_open_root",
                     onClick = onOpenRootDiagnostics
                 )
-            }
-        }
-        item {
-            ExpressiveStaggeredEntrance(2) {
-                SettingsLinkCard(
+                SettingsDivider()
+                SettingsListRow(
                     icon = Icons.Rounded.SystemUpdateAlt,
                     title = "App-Updates (GitHub)",
                     subtitle = if (pat.isNotBlank()) "PAT konfiguriert · ${UpdateService.REPO}" else "Token einrichten & nach Releases suchen",
-                    accent = MaterialTheme.colorScheme.primary,
                     testTag = "settings_open_updater",
                     onClick = onOpenUpdater
                 )
-            }
-        }
-        item {
-            ExpressiveStaggeredEntrance(3) {
-                SettingsLinkCard(
+                SettingsDivider()
+                SettingsListRow(
                     icon = Icons.Rounded.Terminal,
                     title = "App-Debug-Logs",
-                    subtitle = "Scan-, Port-, DNS-, Root- und Update-Protokolle anzeigen & exportieren.",
-                    accent = ExpressiveEmerald,
+                    subtitle = "Scan-, Port-, DNS-, Root- und Update-Protokolle",
                     testTag = "settings_open_logs",
                     onClick = onOpenLogs
                 )
-            }
-        }
-        item {
-            ExpressiveStaggeredEntrance(4) {
-                SettingsLinkCard(
+                SettingsDivider()
+                SettingsListRow(
                     icon = Icons.Rounded.BugReport,
                     title = "Notizen & Bug-Report",
-                    subtitle = "Eigene Beobachtungen oder Fehlermeldungen lokal festhalten.",
-                    accent = ExpressiveAmber,
+                    subtitle = "Eigene Beobachtungen lokal festhalten",
                     testTag = "settings_open_bugs",
                     onClick = onOpenBugReport
                 )
             }
         }
 
-        // Scan settings
-        item { SectionEyebrow(title = "Scanner", accentColor = ExpressiveEmerald) }
+        item { SectionEyebrow(title = "Scanner") }
         item {
-            Surface(
-                shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingsGroupCard {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Rounded.Speed,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Text("Scan-Profil", style = MaterialTheme.typography.titleSmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,62 +152,71 @@ fun SettingsScreen(
                             )
                         }
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ToggleRow(
                         title = "Hostnames auflösen",
-                        subtitle = "Reverse-DNS während des Subnetz-Scans abfragen.",
+                        subtitle = "Reverse-DNS während des Subnetz-Scans abfragen",
                         checked = settings.resolveHostnames,
                         onCheckedChange = { v -> viewModel.updateSettings { it.copy(resolveHostnames = v) } }
                     )
                     ToggleRow(
                         title = "Offline-Geräte behalten",
-                        subtitle = "Vorherige Geräte nach einem neuen Scan grau anzeigen.",
+                        subtitle = "Vorherige Geräte nach einem neuen Scan grau anzeigen",
                         checked = settings.showOfflineDevices,
                         onCheckedChange = { v -> viewModel.updateSettings { it.copy(showOfflineDevices = v) } }
                     )
                     ToggleRow(
                         title = "Auto-Scan beim Start",
-                        subtitle = "Startet automatisch einen LAN-Scan beim Öffnen.",
+                        subtitle = "Startet automatisch einen LAN-Scan beim Öffnen",
                         checked = settings.autoScanOnLaunch,
                         onCheckedChange = { v -> viewModel.updateSettings { it.copy(autoScanOnLaunch = v) } }
                     )
                     ToggleRow(
                         title = "Auto-Refresh",
-                        subtitle = "Wiederholt den Scan alle ${settings.refreshIntervalSec}s.",
+                        subtitle = "Wiederholt den Scan alle ${settings.refreshIntervalSec}s",
                         checked = settings.autoRefresh,
                         onCheckedChange = { v -> viewModel.updateSettings { it.copy(autoRefresh = v) } }
                     )
                 }
-            }
-        }
-
-        // Interface selector
-        item {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AsymmetricCardShape)
-                    .clickable {
-                        viewModel.refreshInterfaces()
-                        ifaceMenuOpen = true
-                    },
-                shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Lan, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Netzwerk-Interface", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            text = settings.customInterfaceName.ifBlank { "Automatisch (Standard-Route)" },
-                            fontFamily = DmSans,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                SettingsDivider()
+                Box {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.refreshInterfaces()
+                                ifaceMenuOpen = true
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Rounded.Lan,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Netzwerk-Interface",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = settings.customInterfaceName.ifBlank { "Automatisch (Standard-Route)" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                     DropdownMenu(expanded = ifaceMenuOpen, onDismissRequest = { ifaceMenuOpen = false }) {
                         DropdownMenuItem(
@@ -261,18 +242,21 @@ fun SettingsScreen(
             }
         }
 
-        // Appearance
-        item { SectionEyebrow(title = "Darstellung", accentColor = ExpressivePurple) }
+        item { SectionEyebrow(title = "Darstellung") }
         item {
-            Surface(
-                shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SettingsGroupCard {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Palette, contentDescription = null, tint = ExpressivePurple)
-                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            Icons.Rounded.Palette,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Text("Farbschema", style = MaterialTheme.typography.titleSmall)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -289,9 +273,10 @@ fun SettingsScreen(
                             )
                         }
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ToggleRow(
-                        title = "Material You (Dynamic Color)",
-                        subtitle = "Passt Farben auf Android 12+ an das Hintergrundbild an.",
+                        title = "Dynamische Farben (Material You)",
+                        subtitle = "Passt das Farbschema auf Android 12+ ans Hintergrundbild an",
                         checked = settings.dynamicColor,
                         onCheckedChange = { v -> viewModel.updateSettings { it.copy(dynamicColor = v) } }
                     )
@@ -299,39 +284,72 @@ fun SettingsScreen(
             }
         }
 
-        // Data sources & About
-        item { SectionEyebrow(title = "Daten & Info") }
+        item { SectionEyebrow(title = "Über Andora") }
         item {
-            Surface(
-                shape = AsymmetricCardShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.DataObject, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("Offline-OUI-Datenbank", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "$ouiCount Hersteller-Präfixe lokal eingebettet.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+            SettingsGroupCard {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.DataObject,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Info, contentDescription = null, tint = ExpressiveEmerald)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("Andora v$version", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                "Native Android-Edition (Kotlin & Jetpack Compose) · Defensive Netzwerk-Analyse & Diagnose.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text(
+                            "Offline-OUI-Datenbank",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "$ouiCount Hersteller-Präfixe lokal eingebettet",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                SettingsDivider()
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Rounded.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text(
+                            "Andora v$version",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "Native Android-App · Netzwerk-Analyse & Diagnose",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -341,52 +359,76 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsLinkCard(
+private fun SettingsGroupCard(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    )
+}
+
+@Composable
+private fun SettingsListRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    accent: Color,
     testTag: String,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .expressivePressScale(interactionSource)
+            .clickable(onClick = onClick)
             .testTag(testTag)
-            .clip(AsymmetricCardShape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        shape = AsymmetricCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(40.dp)
         ) {
-            val iconBg = accent.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow)
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(AsymmetricCompactShape)
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(
-                Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 
@@ -404,7 +446,11 @@ private fun ToggleRow(
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }

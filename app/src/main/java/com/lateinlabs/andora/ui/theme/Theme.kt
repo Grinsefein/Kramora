@@ -28,38 +28,42 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lateinlabs.andora.R
 
-// --- M3 Expressive Dark Palette ---
-val DarkBackground = Color(0xFF0A0E17)
-val DarkSurface = Color(0xFF121725)
-val DarkSurfaceContainerLow = Color(0xFF171E2F)
-val DarkSurfaceContainerHigh = Color(0xFF202A40)
-val DarkSurfaceContainerHighest = Color(0xFF2B3754)
-val DarkBorderSubtle = Color(0xFF334263)
+// --- Material Design 3 Neutral & Tonal Spot Blue Palette (Dark) ---
+val DarkBackground = Color(0xFF111318)
+val DarkSurface = Color(0xFF111318)
+val DarkSurfaceContainerLowest = Color(0xFF0C0E13)
+val DarkSurfaceContainerLow = Color(0xFF191C20)
+val DarkSurfaceContainer = Color(0xFF1D2024)
+val DarkSurfaceContainerHigh = Color(0xFF282A2F)
+val DarkSurfaceContainerHighest = Color(0xFF33353A)
+val DarkBorderSubtle = Color(0xFF44474E)
 
-// --- M3 Expressive Light Palette ---
-val LightBackground = Color(0xFFF4F7FC)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceContainerLow = Color(0xFFECF1F9)
-val LightSurfaceContainerHigh = Color(0xFFE0E7F4)
-val LightSurfaceContainerHighest = Color(0xFFD2DCEF)
-val LightBorderSubtle = Color(0xFFCBD5E1)
+// --- Material Design 3 Neutral & Tonal Spot Blue Palette (Light) ---
+val LightBackground = Color(0xFFF9F9FF)
+val LightSurface = Color(0xFFF9F9FF)
+val LightSurfaceContainerLowest = Color(0xFFFFFFFF)
+val LightSurfaceContainerLow = Color(0xFFF3F3FA)
+val LightSurfaceContainer = Color(0xFFEDEDF4)
+val LightSurfaceContainerHigh = Color(0xFFE7E8EE)
+val LightSurfaceContainerHighest = Color(0xFFE2E2E9)
+val LightBorderSubtle = Color(0xFFC4C6D0)
 
-// --- Expressive Accent Roles (for semantic icons, status bullets & badges) ---
-val ExpressiveCyan = Color(0xFF00E5FF)
-val ExpressiveCyanDark = Color(0xFF00687A)
-val ExpressivePurple = Color(0xFFA855F7)
-val ExpressivePurpleLight = Color(0xFFE9D5FF)
-val ExpressiveAmber = Color(0xFFFFB703)
-val ExpressiveGreen = Color(0xFF00E676)
-val ExpressiveEmerald = Color(0xFF10B981)
-val ExpressiveOrange = Color(0xFFFF6B35)
-val ExpressiveWarning = Color(0xFFF59E0B)
-val ExpressiveRed = Color(0xFFFF5252)
-val ExpressiveBlue = Color(0xFF38BDF8)
+// --- Calm Material Semantic Status Colors ---
+val ExpressiveCyan = Color(0xFF8AB4F8)
+val ExpressiveCyanDark = Color(0xFF1967D2)
+val ExpressivePurple = Color(0xFFC58AF9)
+val ExpressivePurpleLight = Color(0xFFECDCFF)
+val ExpressiveAmber = Color(0xFFFDD663)
+val ExpressiveGreen = Color(0xFF81C995)
+val ExpressiveEmerald = Color(0xFF1E8E3E)
+val ExpressiveOrange = Color(0xFFFCAD70)
+val ExpressiveWarning = Color(0xFFB06000)
+val ExpressiveRed = Color(0xFFF28B82)
+val ExpressiveBlue = Color(0xFF8AB4F8)
 
-// --- Terminal Colors (fixed dark palette per DESIGN.md §6.5) ---
-val TerminalBgDark = Color(0xFF070B12)
-val TerminalBgLight = Color(0xFF0F172A)
+// --- Terminal Colors (neutral dark slate for raw log & diagnostic output) ---
+val TerminalBgDark = Color(0xFF121417)
+val TerminalBgLight = Color(0xFF1A1D21)
 
 @Immutable
 data class AndoraSemanticColors(
@@ -77,24 +81,24 @@ data class AndoraSemanticColors(
 private val DarkSemanticColors = AndoraSemanticColors(
     online = ExpressiveGreen,
     warning = ExpressiveAmber,
-    info = ExpressiveCyan,
+    info = ExpressiveBlue,
     accentBlue = ExpressiveBlue,
     accentViolet = ExpressivePurple,
     terminalBg = TerminalBgDark,
-    terminalHeader = Color(0xFF0E1525),
-    terminalBorder = Color(0xFF22304D),
+    terminalHeader = Color(0xFF1D2024),
+    terminalBorder = Color(0xFF33353A),
     isDark = true
 )
 
 private val LightSemanticColors = AndoraSemanticColors(
     online = ExpressiveEmerald,
-    warning = Color(0xFFD97706),
+    warning = ExpressiveWarning,
     info = ExpressiveCyanDark,
-    accentBlue = Color(0xFF0284C7),
-    accentViolet = Color(0xFF7B2CBF),
+    accentBlue = ExpressiveCyanDark,
+    accentViolet = Color(0xFF7627BB),
     terminalBg = TerminalBgLight,
-    terminalHeader = Color(0xFF172238),
-    terminalBorder = Color(0xFF334155),
+    terminalHeader = Color(0xFF282A2F),
+    terminalBorder = Color(0xFF44474E),
     isDark = false
 )
 
@@ -105,118 +109,80 @@ val MaterialTheme.andoraColors: AndoraSemanticColors
     @ReadOnlyComposable
     get() = LocalAndoraColors.current
 
-// --- Signature M3 Expressive Asymmetric Shapes (DESIGN.md §4) ---
-val AsymmetricCardShape = RoundedCornerShape(
-    topStart = 32.dp,
-    topEnd = 32.dp,
-    bottomStart = 32.dp,
-    bottomEnd = 10.dp
-)
-
-val AsymmetricHeroShape = RoundedCornerShape(
-    topStart = 34.dp,
-    topEnd = 34.dp,
-    bottomStart = 34.dp,
-    bottomEnd = 12.dp
-)
-
-val AsymmetricCompactShape = RoundedCornerShape(
-    topStart = 20.dp,
-    topEnd = 20.dp,
-    bottomStart = 20.dp,
-    bottomEnd = 8.dp
-)
-
-val AsymmetricFabShape = RoundedCornerShape(
-    topStart = 24.dp,
-    topEnd = 24.dp,
-    bottomStart = 24.dp,
-    bottomEnd = 8.dp
-)
-
-val AsymmetricLogoShape = RoundedCornerShape(
-    topStart = 18.dp,
-    topEnd = 18.dp,
-    bottomStart = 18.dp,
-    bottomEnd = 5.dp
-)
+// --- Clean, Uniform Material Design 3 Shapes ---
+val AsymmetricCardShape = RoundedCornerShape(16.dp)
+val AsymmetricHeroShape = RoundedCornerShape(20.dp)
+val AsymmetricCompactShape = RoundedCornerShape(12.dp)
+val AsymmetricFabShape = RoundedCornerShape(16.dp)
+val AsymmetricLogoShape = RoundedCornerShape(12.dp)
 
 val ExpressivePillShape = CircleShape
-val ExpressiveInputShape = RoundedCornerShape(24.dp)
-val ExpressiveChipShape = RoundedCornerShape(16.dp)
-val ExpressiveSheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+val ExpressiveInputShape = RoundedCornerShape(12.dp)
+val ExpressiveChipShape = RoundedCornerShape(8.dp)
+val ExpressiveSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
 private val AndoraDarkColorScheme = darkColorScheme(
-    primary = ExpressiveCyan,
-    onPrimary = Color(0xFF001F25),
-    primaryContainer = Color(0xFF004F5C),
-    onPrimaryContainer = Color(0xFF9DF0FF),
-    secondary = ExpressivePurple,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFF4B1D7D),
-    onSecondaryContainer = ExpressivePurpleLight,
-    tertiary = ExpressiveAmber,
-    onTertiary = Color(0xFF281900),
-    tertiaryContainer = Color(0xFF6B4700),
-    onTertiaryContainer = Color(0xFFFFE5A0),
+    primary = Color(0xFFAAC7FF),
+    onPrimary = Color(0xFF0A305F),
+    primaryContainer = Color(0xFF284777),
+    onPrimaryContainer = Color(0xFFD6E3FF),
+    secondary = Color(0xFFBEC6DC),
+    onSecondary = Color(0xFF283141),
+    secondaryContainer = Color(0xFF3E4759),
+    onSecondaryContainer = Color(0xFFDAE2F9),
+    tertiary = Color(0xFFDDBCE0),
+    onTertiary = Color(0xFF3F2844),
+    tertiaryContainer = Color(0xFF573E5C),
+    onTertiaryContainer = Color(0xFFFAD8FD),
     background = DarkBackground,
-    onBackground = Color(0xFFF1F5F9),
+    onBackground = Color(0xFFE2E2E9),
     surface = DarkSurface,
-    onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = DarkSurfaceContainerLow,
-    onSurfaceVariant = Color(0xFF94A3B8),
-    surfaceContainerLowest = DarkBackground,
+    onSurface = Color(0xFFE2E2E9),
+    surfaceVariant = DarkSurfaceContainerHigh,
+    onSurfaceVariant = Color(0xFFC4C6D0),
+    surfaceContainerLowest = DarkSurfaceContainerLowest,
     surfaceContainerLow = DarkSurfaceContainerLow,
-    surfaceContainer = DarkSurface,
+    surfaceContainer = DarkSurfaceContainer,
     surfaceContainerHigh = DarkSurfaceContainerHigh,
     surfaceContainerHighest = DarkSurfaceContainerHighest,
-    error = ExpressiveRed,
-    onError = Color.White,
-    errorContainer = Color(0xFF5E1619),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    outline = DarkBorderSubtle,
-    outlineVariant = Color(0xFF1F2A42)
+    outline = Color(0xFF8E9099),
+    outlineVariant = DarkBorderSubtle
 )
 
 private val AndoraLightColorScheme = lightColorScheme(
-    primary = ExpressiveCyanDark,
+    primary = Color(0xFF415F91),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFBAF0FA),
-    onPrimaryContainer = Color(0xFF002026),
-    secondary = Color(0xFF7B2CBF),
+    primaryContainer = Color(0xFFD6E3FF),
+    onPrimaryContainer = Color(0xFF001B3E),
+    secondary = Color(0xFF565F71),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF3E8FF),
-    onSecondaryContainer = Color(0xFF3C096C),
-    tertiary = Color(0xFFC96A00),
+    secondaryContainer = Color(0xFFDAE2F9),
+    onSecondaryContainer = Color(0xFF131C2B),
+    tertiary = Color(0xFF705575),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFFE8C2),
-    onTertiaryContainer = Color(0xFF452300),
+    tertiaryContainer = Color(0xFFFAD8FD),
+    onTertiaryContainer = Color(0xFF28132E),
     background = LightBackground,
-    onBackground = Color(0xFF0F172A),
+    onBackground = Color(0xFF191C20),
     surface = LightSurface,
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = LightSurfaceContainerLow,
-    onSurfaceVariant = Color(0xFF475569),
-    surfaceContainerLowest = LightSurface,
+    onSurface = Color(0xFF191C20),
+    surfaceVariant = LightSurfaceContainerHigh,
+    onSurfaceVariant = Color(0xFF44474E),
+    surfaceContainerLowest = LightSurfaceContainerLowest,
     surfaceContainerLow = LightSurfaceContainerLow,
-    surfaceContainer = LightSurface,
+    surfaceContainer = LightSurfaceContainer,
     surfaceContainerHigh = LightSurfaceContainerHigh,
     surfaceContainerHighest = LightSurfaceContainerHighest,
-    error = Color(0xFFDC2626),
+    error = Color(0xFFBA1A1A),
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
-    outline = LightBorderSubtle,
-    outlineVariant = Color(0xFFE2E8F0)
-)
-
-val Nunito = FontFamily(
-    Font(R.font.nunito, FontWeight.Normal),
-    Font(R.font.nunito, FontWeight.Medium),
-    Font(R.font.nunito, FontWeight.SemiBold),
-    Font(R.font.nunito, FontWeight.Bold),
-    Font(R.font.nunito, FontWeight.ExtraBold),
-    Font(R.font.nunito, FontWeight.Black)
+    outline = Color(0xFF74777F),
+    outlineVariant = LightBorderSubtle
 )
 
 val DmSans = FontFamily(
@@ -227,8 +193,9 @@ val DmSans = FontFamily(
     Font(R.font.dm_sans, FontWeight.ExtraBold)
 )
 
-// Kept as friendly aliases for existing references
-val PlusJakartaSans = Nunito
+// Clean aliases kept for existing references
+val Nunito = DmSans
+val PlusJakartaSans = DmSans
 val Outfit = DmSans
 
 // Reserved strictly for raw diagnostic terminal & log console output
@@ -238,112 +205,114 @@ val JetBrainsMono = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
 
+// Authentic Material Design 3 Type Scale
 val AndoraTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = Nunito,
-        fontWeight = FontWeight.ExtraBold,
+        fontFamily = DmSans,
+        fontWeight = FontWeight.Normal,
         fontSize = 36.sp,
-        lineHeight = 42.sp,
-        letterSpacing = (-0.6).sp
+        lineHeight = 44.sp,
+        letterSpacing = (-0.25).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = Nunito,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 29.sp,
-        lineHeight = 35.sp,
-        letterSpacing = (-0.4).sp
+        fontFamily = DmSans,
+        fontWeight = FontWeight.Normal,
+        fontSize = 28.sp,
+        lineHeight = 36.sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = Nunito,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 27.sp,
-        lineHeight = 33.sp,
-        letterSpacing = (-0.3).sp
+        fontFamily = DmSans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 26.sp,
+        lineHeight = 34.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = Nunito,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 23.sp,
-        lineHeight = 29.sp,
-        letterSpacing = (-0.2).sp
+        fontFamily = DmSans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = Nunito,
-        fontWeight = FontWeight.Bold,
-        fontSize = 21.sp,
-        lineHeight = 27.sp,
-        letterSpacing = (-0.15).sp
+        fontFamily = DmSans,
+        fontWeight = FontWeight.Medium,
+        fontSize = 20.sp,
+        lineHeight = 26.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = Nunito,
-        fontWeight = FontWeight.Bold,
-        fontSize = 19.sp,
-        lineHeight = 25.sp
+        fontFamily = DmSans,
+        fontWeight = FontWeight.Medium,
+        fontSize = 20.sp,
+        lineHeight = 26.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = Nunito,
-        fontWeight = FontWeight.Bold,
+        fontFamily = DmSans,
+        fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
-        lineHeight = 22.sp
+        lineHeight = 24.sp,
+        letterSpacing = 0.15.sp
     ),
     titleSmall = TextStyle(
         fontFamily = DmSans,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
-        lineHeight = 20.sp
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = DmSans,
         fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 22.sp
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.15.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = DmSans,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
-        lineHeight = 19.sp
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.2.sp
     ),
     bodySmall = TextStyle(
         fontFamily = DmSans,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
-        lineHeight = 17.sp
+        lineHeight = 16.sp,
+        letterSpacing = 0.2.sp
     ),
     labelLarge = TextStyle(
         fontFamily = DmSans,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
-        lineHeight = 18.sp,
+        lineHeight = 20.sp,
         letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
         fontFamily = DmSans,
-        fontWeight = FontWeight.Bold,
-        fontSize = 11.5.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.5.sp
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.4.sp
     ),
     labelSmall = TextStyle(
         fontFamily = DmSans,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.3.sp
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.4.sp
     )
 )
 
 val AndoraShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(24.dp),
-    large = RoundedCornerShape(32.dp),
-    extraLarge = RoundedCornerShape(36.dp)
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 private fun animatedScheme(target: ColorScheme): ColorScheme {
-    val spec = tween<Color>(durationMillis = 280)
+    val spec = tween<Color>(durationMillis = 220)
     return target.copy(
         primary = animateColorAsState(target.primary, spec, label = "primary").value,
         onPrimary = animateColorAsState(target.onPrimary, spec, label = "onPrimary").value,
@@ -355,6 +324,7 @@ private fun animatedScheme(target: ColorScheme): ColorScheme {
         surface = animateColorAsState(target.surface, spec, label = "surface").value,
         onSurface = animateColorAsState(target.onSurface, spec, label = "onSurface").value,
         surfaceContainerLow = animateColorAsState(target.surfaceContainerLow, spec, label = "scl").value,
+        surfaceContainer = animateColorAsState(target.surfaceContainer, spec, label = "sc").value,
         surfaceContainerHigh = animateColorAsState(target.surfaceContainerHigh, spec, label = "sch").value,
         surfaceContainerHighest = animateColorAsState(target.surfaceContainerHighest, spec, label = "schh").value,
         outline = animateColorAsState(target.outline, spec, label = "outline").value

@@ -140,8 +140,7 @@ fun WifiScreen(
                             .testTag("wifi_signal_card"),
                         shape = AsymmetricHeroShape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        tonalElevation = 2.dp,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        tonalElevation = 2.dp
                     ) {
                         Column(
                             modifier = Modifier
@@ -269,8 +268,7 @@ fun WifiScreen(
                 ExpressiveStaggeredEntrance(2) {
                     Surface(
                         shape = AsymmetricCardShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         rows.chunked(2).forEach { pair ->
@@ -315,8 +313,7 @@ fun WifiScreen(
             item {
                 Surface(
                     shape = AsymmetricCardShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
                     Text(
                         text = "Keine Kanal-Scan-Ergebnisse verfügbar. Prüfe Standort-/WLAN-Berechtigung in den Einstellungen.",
@@ -338,8 +335,7 @@ fun WifiScreen(
                 ExpressiveStaggeredEntrance(index = idx.coerceAtMost(6)) {
                     Surface(
                         shape = AsymmetricCardShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {

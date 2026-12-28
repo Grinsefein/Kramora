@@ -1,8 +1,5 @@
 package com.lateinlabs.andora.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Lan
@@ -33,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,12 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lateinlabs.andora.data.model.DeviceStatus
 import com.lateinlabs.andora.data.model.NetworkDevice
 import com.lateinlabs.andora.ui.AndoraViewModel
@@ -60,15 +54,9 @@ import com.lateinlabs.andora.ui.components.ConnectionWarningBanner
 import com.lateinlabs.andora.ui.components.DeviceCard
 import com.lateinlabs.andora.ui.components.EmptyStatePanel
 import com.lateinlabs.andora.ui.components.ExpressiveAnimatedCounter
-import com.lateinlabs.andora.ui.components.ExpressivePulseDot
-import com.lateinlabs.andora.ui.components.ExpressiveStaggeredEntrance
 import com.lateinlabs.andora.ui.components.SectionEyebrow
-import com.lateinlabs.andora.ui.components.expressivePressScale
 import com.lateinlabs.andora.ui.theme.AsymmetricHeroShape
-import com.lateinlabs.andora.ui.theme.DmSans
 import com.lateinlabs.andora.ui.theme.ExpressiveInputShape
-import com.lateinlabs.andora.ui.theme.ExpressivePillShape
-import com.lateinlabs.andora.ui.theme.Nunito
 import com.lateinlabs.andora.ui.theme.andoraColors
 
 @Composable
@@ -113,300 +101,243 @@ fun ScanScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (wifi == null) {
             item {
-                ExpressiveStaggeredEntrance(0) {
-                    ConnectionWarningBanner(
-                        message = "Keine aktive WLAN-Verbindung erkannt. Verbinde dich mit einem lokalen Netzwerk für den Subnetz-Scan."
-                    )
-                }
+                ConnectionWarningBanner(
+                    message = "Keine aktive WLAN-Verbindung erkannt. Verbinde dich mit einem lokalen Netzwerk für den Subnetz-Scan."
+                )
             }
         }
 
         if (scanError != null) {
             item {
-                ExpressiveStaggeredEntrance(0) {
-                    ConnectionWarningBanner(message = scanError.orEmpty())
-                }
+                ConnectionWarningBanner(message = scanError.orEmpty())
             }
         }
 
         alertDiff?.let { diff ->
             item {
-                ExpressiveStaggeredEntrance(0) {
-                    Surface(
-                        shape = AsymmetricHeroShape,
-                        color = MaterialTheme.colorScheme.tertiaryContainer
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Rounded.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                        Icon(
+                            Icons.Rounded.Warning,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Netzwerkänderung erkannt",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Netzwerkänderung erkannt",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                                Text(
-                                    text = "${diff.newDevices.size} neu · ${diff.missingDevices.size} abwesend seit letztem Snapshot",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
-                            FilledTonalButton(
-                                onClick = onOpenMonitoring,
-                                shape = ExpressivePillShape,
-                                modifier = Modifier.testTag("alert_open_monitoring")
-                            ) {
-                                Text("Prüfen")
-                            }
+                            Text(
+                                text = "${diff.newDevices.size} neu · ${diff.missingDevices.size} abwesend",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onOpenMonitoring,
+                            modifier = Modifier.testTag("alert_open_monitoring")
+                        ) {
+                            Text("Prüfen")
                         }
                     }
                 }
             }
         }
 
-        // Solid Material 3 Expressive Hero Card with live KPI strip & wavy progress
+        // Clean Material Design 3 network summary card
         item {
-            ExpressiveStaggeredEntrance(0) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = AsymmetricHeroShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    tonalElevation = 2.dp,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AsymmetricHeroShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(44.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    ExpressivePulseDot(
-                                        color = when {
-                                            isScanning -> MaterialTheme.colorScheme.primary
-                                            wifi != null -> semantic.online
-                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                        isPulsing = isScanning || wifi != null,
-                                        size = 8.dp
+                            Box(contentAlignment = Alignment.Center) {
+                                if (isScanning) {
+                                    AndoraLoadingIndicator(
+                                        size = 22.dp,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = wifi?.ssid ?: "Lokales Netzwerk",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    Icon(
+                                        Icons.Rounded.Lan,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(22.dp)
                                     )
-                                }
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = wifi?.let { "${it.localIp} · Gateway ${it.gatewayIp}" } ?: "Offline / Kein Netzwerk",
-                                    fontFamily = DmSans,
-                                    fontSize = 12.5.sp,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (isScanning) {
-                                AndoraLoadingIndicator(size = 44.dp, outlined = true)
-                            } else {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            Icons.Rounded.Lan,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
                                 }
                             }
                         }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = wifi?.ssid ?: "Lokales Netzwerk",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = wifi?.let { "${it.localIp} · Gateway ${it.gatewayIp}" } ?: "Offline / Kein Netzwerk",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
 
-                            Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MetricTile(
+                            label = "Online",
+                            count = onlineCount,
+                            valueColor = semantic.online,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MetricTile(
+                            label = "Gesamt",
+                            count = devices.size,
+                            valueColor = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        MetricTile(
+                            label = "Hinweise",
+                            count = riskCount,
+                            valueColor = if (riskCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
 
-                            // Expressive Rolling KPI Strip
+                    if (isScanning) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AndoraLinearProgressBar(progress = progress)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                KpiStatTile(
-                                    label = "Online",
-                                    count = onlineCount,
-                                    accent = semantic.online,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                KpiStatTile(
-                                    label = "Gesamt",
-                                    count = devices.size,
-                                    accent = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                KpiStatTile(
-                                    label = "Hinweise",
-                                    count = riskCount,
-                                    accent = if (riskCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-
-                            if (isScanning) {
-                                Spacer(Modifier.height(16.dp))
-                                AndoraLinearProgressBar(progress = progress)
-                                Spacer(Modifier.height(6.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = statusLabel,
-                                        fontFamily = DmSans,
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "${(progress * 100).toInt()}%",
-                                        fontFamily = DmSans,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            } else {
-                                Spacer(Modifier.height(10.dp))
                                 Text(
                                     text = statusLabel,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                Text(
+                                    text = "${(progress * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
+                        }
+                    } else if (statusLabel.isNotBlank()) {
+                        Text(
+                            text = statusLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
-                            Spacer(Modifier.height(16.dp))
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val scanInteraction = remember { MutableInteractionSource() }
-                                Button(
-                                    onClick = {
-                                        if (isScanning) viewModel.cancelNetworkScan()
-                                        else viewModel.startNetworkScan()
-                                    },
-                                    interactionSource = scanInteraction,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(52.dp)
-                                        .expressivePressScale(scanInteraction)
-                                        .testTag("scan_start_stop_button"),
-                                    shape = ExpressivePillShape,
-                                    colors = if (isScanning) {
-                                        ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.error,
-                                            contentColor = MaterialTheme.colorScheme.onError
-                                        )
-                                    } else {
-                                        ButtonDefaults.buttonColors(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        )
-                                    }
-                                ) {
-                                    Icon(
-                                        imageVector = if (isScanning) Icons.Rounded.Close else Icons.Rounded.Radar,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = if (isScanning) "Stoppen" else "Netzwerk scannen",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                }
-                                if (devices.isNotEmpty()) {
-                                    val snapInteraction = remember { MutableInteractionSource() }
-                                    FilledTonalButton(
-                                        onClick = {
-                                            viewModel.createSnapshot()
-                                            onShowMessage("Snapshot gespeichert (${devices.size} Geräte)")
-                                        },
-                                        interactionSource = snapInteraction,
-                                        modifier = Modifier
-                                            .height(52.dp)
-                                            .expressivePressScale(snapInteraction)
-                                            .testTag("scan_snapshot_button"),
-                                        shape = ExpressivePillShape
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Save,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Snapshot")
-                                    }
-                                }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                if (isScanning) viewModel.cancelNetworkScan()
+                                else viewModel.startNetworkScan()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("scan_start_stop_button"),
+                            colors = if (isScanning) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (isScanning) Icons.Rounded.Close else Icons.Rounded.Radar,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (isScanning) "Stoppen" else "Netzwerk scannen")
+                        }
+                        if (devices.isNotEmpty()) {
+                            FilledTonalButton(
+                                onClick = {
+                                    viewModel.createSnapshot()
+                                    onShowMessage("Snapshot gespeichert (${devices.size} Geräte)")
+                                },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("scan_snapshot_button")
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Save,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("Snapshot")
                             }
                         }
                     }
                 }
             }
+        }
 
         if (devices.isNotEmpty()) {
             item {
-                ExpressiveStaggeredEntrance(1) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("scan_search_input"),
-                        placeholder = { Text("IP, Hersteller, Hostname filtern…") },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Filter löschen")
-                                }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("scan_search_input"),
+                    placeholder = { Text("IP, Hersteller oder Hostname filtern") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Filter löschen")
                             }
-                        },
-                        singleLine = true,
-                        shape = ExpressiveInputShape,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                    )
-                }
+                        }
+                    },
+                    singleLine = true,
+                    shape = ExpressiveInputShape
+                )
             }
         }
 
         item {
-            SectionEyebrow(
-                title = "Gefundene Geräte (${filteredDevices.size})",
-                accentColor = MaterialTheme.colorScheme.primary
-            )
+            SectionEyebrow(title = "Gefundene Geräte (${filteredDevices.size})")
         }
 
         if (filteredDevices.isEmpty()) {
@@ -415,32 +346,35 @@ fun ScanScreen(
                     icon = Icons.Rounded.Security,
                     title = if (isScanning) "Suche läuft…" else "Noch keine Geräte",
                     subtitle = if (isScanning) {
-                        "Das lokale Subnetz wird per TCP & Reachability durchsucht."
+                        "Das lokale Subnetz wird durchsucht."
                     } else {
-                        "Tippe auf „Netzwerk scannen“, um erreichbare Hosts im LAN zu entdecken."
+                        "Tippe auf „Netzwerk scannen“, um aktive Geräte im WLAN zu finden."
                     }
                 )
             }
         } else {
-            itemsIndexed(filteredDevices, key = { _, dev -> dev.ip }) { index, device ->
-                ExpressiveStaggeredEntrance(index = index.coerceAtMost(6)) {
-                    DeviceCard(
-                        device = device,
-                        displayName = viewModel.displayNameFor(device),
-                        onClick = { onOpenDevice(device) },
-                        onPortScan = { onOpenPortScanner(device.ip) },
-                        onWol = if (device.hasMac) {
-                            {
-                                viewModel.sendWol(device.mac) { res ->
-                                    onShowMessage(
-                                        if (res.isSuccess) "Magic Packet an ${device.mac} gesendet"
-                                        else "WoL fehlgeschlagen"
-                                    )
-                                }
+            itemsIndexed(
+                items = filteredDevices,
+                key = { _, dev -> dev.ip }
+            ) { _, dev ->
+                DeviceCard(
+                    device = dev,
+                    displayName = viewModel.displayNameFor(dev),
+                    onClick = { onOpenDevice(dev) },
+                    onPortScan = { onOpenPortScanner(dev.ip) },
+                    onWol = if (dev.hasMac) {
+                        {
+                            val label = viewModel.displayNameFor(dev)
+                            viewModel.sendWol(dev.mac) { res ->
+                                onShowMessage(
+                                    if (res.isSuccess) "Magic Packet an $label gesendet"
+                                    else "WoL fehlgeschlagen: ${res.exceptionOrNull()?.message}"
+                                )
                             }
-                        } else null
-                    )
-                }
+                            onOpenWol(dev.mac, label)
+                        }
+                    } else null
+                )
             }
         }
 
@@ -449,17 +383,16 @@ fun ScanScreen(
 }
 
 @Composable
-private fun KpiStatTile(
+private fun MetricTile(
     label: String,
     count: Int,
-    accent: Color,
+    valueColor: Color,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -468,20 +401,13 @@ private fun KpiStatTile(
             ExpressiveAnimatedCounter(count = count) { value ->
                 Text(
                     text = value.toString(),
-                    fontFamily = Nunito,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 28.sp,
-                    lineHeight = 30.sp,
-                    color = accent,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFeatureSettings = "tnum"
-                    )
+                    style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                    color = valueColor
                 )
             }
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )

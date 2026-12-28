@@ -175,8 +175,7 @@ fun MonitoringScreen(
                     val sparkValues = host.recentHistory.filter { it.isOnline && it.responseTimeMs > 0 }.map { it.responseTimeMs }
                     Surface(
                         shape = AsymmetricCardShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        color = MaterialTheme.colorScheme.surface
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -240,8 +239,7 @@ fun MonitoringScreen(
                 items(snapshots, key = { it.id }) { snap ->
                     Surface(
                         shape = AsymmetricCardShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        color = MaterialTheme.colorScheme.surface
                     ) {
                         Row(
                             modifier = Modifier
