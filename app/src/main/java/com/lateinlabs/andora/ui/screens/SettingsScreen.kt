@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Info
@@ -72,6 +73,7 @@ fun SettingsScreen(
     onOpenUpdater: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenBugReport: () -> Unit,
+    onOpenRootDiagnostics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val ctx = LocalContext.current
@@ -79,6 +81,7 @@ fun SettingsScreen(
     val interfaces by viewModel.availableInterfaces.collectAsState()
     val ouiCount by viewModel.ouiPrefixCount.collectAsState()
     val pat by viewModel.githubPat.collectAsState()
+    val rootStatus by viewModel.rootStatus.collectAsState()
     val version = remember { UpdateService.installedVersion(ctx) }
     var ifaceMenuOpen by remember { mutableStateOf(false) }
 
@@ -93,10 +96,27 @@ fun SettingsScreen(
             }
         }
 
-        // Updates & Diagnostics Quick Links
-        item { SectionEyebrow(title = "Updates & Diagnose") }
+        // System, Updates & Diagnostics Quick Links
+        item { SectionEyebrow(title = "System, Updates & Diagnose") }
         item {
             ExpressiveStaggeredEntrance(1) {
+                SettingsLinkCard(
+                    icon = Icons.Rounded.AdminPanelSettings,
+                    title = "Root-Status & Kernel-Diagnose",
+                    subtitle = when {
+                        rootStatus.isRootGranted -> "Root aktiv (${rootStatus.rootManager ?: "su"}) · ARP, Routen & Sockets"
+                        rootStatus.hasSuBinary -> "su gefunden, aber nicht freigegeben · Tippen zum Prüfen"
+                        rootStatus.checked -> "Standard-Modus ohne Root · Tippen für Details"
+                        else -> "Root-Verfügbarkeit prüfen & ARP-Tabelle öffnen"
+                    },
+                    accent = if (rootStatus.isRootGranted) ExpressiveEmerald else ExpressiveAmber,
+                    testTag = "settings_open_root",
+                    onClick = onOpenRootDiagnostics
+                )
+            }
+        }
+        item {
+            ExpressiveStaggeredEntrance(2) {
                 SettingsLinkCard(
                     icon = Icons.Rounded.SystemUpdateAlt,
                     title = "App-Updates (GitHub)",
@@ -108,11 +128,11 @@ fun SettingsScreen(
             }
         }
         item {
-            ExpressiveStaggeredEntrance(2) {
+            ExpressiveStaggeredEntrance(3) {
                 SettingsLinkCard(
                     icon = Icons.Rounded.Terminal,
                     title = "App-Debug-Logs",
-                    subtitle = "Scan-, Port-, DNS- und Update-Protokolle anzeigen & exportieren.",
+                    subtitle = "Scan-, Port-, DNS-, Root- und Update-Protokolle anzeigen & exportieren.",
                     accent = ExpressiveEmerald,
                     testTag = "settings_open_logs",
                     onClick = onOpenLogs
@@ -120,7 +140,7 @@ fun SettingsScreen(
             }
         }
         item {
-            ExpressiveStaggeredEntrance(3) {
+            ExpressiveStaggeredEntrance(4) {
                 SettingsLinkCard(
                     icon = Icons.Rounded.BugReport,
                     title = "Notizen & Bug-Report",

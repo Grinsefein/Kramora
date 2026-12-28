@@ -22,6 +22,7 @@ import com.lateinlabs.andora.data.model.UserSettings
 import com.lateinlabs.andora.data.model.WifiChannelOccupancy
 import com.lateinlabs.andora.data.model.WifiDetails
 import com.lateinlabs.andora.data.model.WolTarget
+import com.lateinlabs.andora.data.service.ArpEntry
 import com.lateinlabs.andora.data.service.ExportService
 import com.lateinlabs.andora.data.service.GitHubRelease
 import com.lateinlabs.andora.data.service.MacVendorService
@@ -30,7 +31,11 @@ import com.lateinlabs.andora.data.service.NsdDiscoveryService
 import com.lateinlabs.andora.data.service.PatDiagnosticsReport
 import com.lateinlabs.andora.data.service.PortScannerService
 import com.lateinlabs.andora.data.service.PortSpec
+import com.lateinlabs.andora.data.service.RootService
+import com.lateinlabs.andora.data.service.RootStatus
+import com.lateinlabs.andora.data.service.RouteEntry
 import com.lateinlabs.andora.data.service.SecurityAuditService
+import com.lateinlabs.andora.data.service.SocketEntry
 import com.lateinlabs.andora.data.service.SsdpService
 import com.lateinlabs.andora.data.service.UpdateCheckResult
 import com.lateinlabs.andora.data.service.UpdateService
@@ -171,6 +176,27 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _ouiPrefixCount = MutableStateFlow(0)
     val ouiPrefixCount: StateFlow<Int> = _ouiPrefixCount.asStateFlow()
+
+    private val _rootStatus = MutableStateFlow(RootStatus())
+    val rootStatus: StateFlow<RootStatus> = _rootStatus.asStateFlow()
+
+    private val _isCheckingRoot = MutableStateFlow(false)
+    val isCheckingRoot: StateFlow<Boolean> = _isCheckingRoot.asStateFlow()
+
+    private val _isLoadingRootDiag = MutableStateFlow(false)
+    val isLoadingRootDiag: StateFlow<Boolean> = _isLoadingRootDiag.asStateFlow()
+
+    private val _arpTable = MutableStateFlow<List<ArpEntry>>(emptyList())
+    val arpTable: StateFlow<List<ArpEntry>> = _arpTable.asStateFlow()
+
+    private val _routeTable = MutableStateFlow<List<RouteEntry>>(emptyList())
+    val routeTable: StateFlow<List<RouteEntry>> = _routeTable.asStateFlow()
+
+    private val _activeSockets = MutableStateFlow<List<SocketEntry>>(emptyList())
+    val activeSockets: StateFlow<List<SocketEntry>> = _activeSockets.asStateFlow()
+
+    private val _interfaceDump = MutableStateFlow("")
+    val interfaceDump: StateFlow<String> = _interfaceDump.asStateFlow()
 
     private var scanJob: Job? = null
     private var portScanJob: Job? = null
@@ -367,6 +393,78 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    // --- Defensive Root Diagnostics ---
+    fun checkRootStatus(refreshDiagnosticsAfter: Boolean = false) {
+        if (_isCheckingRoot.value) return
+        viewModelScope.launch {
+            _isCheckingRoot.value = true
+            val status = RootService.checkRootStatus()
+            _rootStatus.value = status
+            _isCheckingRoot.value = false
+            addLog(
+                "ROOT",
+                if (status.isRootGranted) "INFO" else "WARN",
+                if (status.isRootGranted) "Root aktiv (${status.rootManager ?: "su"})"
+                else status.details
+            )
+            if (refreshDiagnosticsAfter) {
+                refreshRootDiagnostics()
+            }
+        }
+    }
+
+    fun refreshRootDiagnostics() {
+        if (_isLoadingRootDiag.value) return
+        viewModelScope.launch {
+            _isLoadingRootDiag.value = true
+            val useRoot = _rootStatus.value.isRootGranted
+            val arp = RootService.readArpTable(useRoot, macVendorService)
+            val routes = RootService.readRoutingTable(useRoot)
+            val sockets = RootService.readActiveSockets(useRoot)
+            val ifaces = RootService.readInterfaceDump(useRoot)
+            _arpTable.value = arp
+            _routeTable.value = routes
+            _activeSockets.value = sockets
+            _interfaceDump.value = ifaces
+            _isLoadingRootDiag.value = false
+            addLog("ROOT", "INFO", "Diagnose aktualisiert: ${arp.size} ARP, ${routes.size} Routen, ${sockets.size} Sockets.")
+        }
+    }
+
+    fun clearInterfaceDump() {
+        _interfaceDump.value = ""
+    }
+
+    fun enrichDevicesFromArp(onDone: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            val useRoot = _rootStatus.value.isRootGranted
+            val arp = RootService.readArpTable(useRoot, macVendorService)
+            _arpTable.value = arp
+            if (arp.isEmpty()) {
+                onDone(0)
+                return@launch
+            }
+            val arpByIp = arp.associateBy { it.ip }
+            var enriched = 0
+            _devices.update { list ->
+                list.map { dev ->
+                    val entry = arpByIp[dev.ip] ?: return@map dev
+                    if (!dev.hasMac || dev.vendor == "Unbekannt") {
+                        enriched++
+                        dev.copy(
+                            mac = if (dev.hasMac) dev.mac else entry.mac,
+                            vendor = if (dev.vendor != "Unbekannt") dev.vendor else entry.vendor
+                        )
+                    } else dev
+                }
+            }
+            if (enriched > 0) {
+                addLog("ROOT", "INFO", "$enriched Geräte mit MAC/Hersteller aus ARP-Tabelle ergänzt.")
+            }
+            onDone(enriched)
+        }
+    }
+
     // --- Subnet Scanner ---
     fun startNetworkScan() {
         if (_isScanning.value) return
@@ -429,6 +527,23 @@ class AndoraViewModel(application: Application) : AndroidViewModel(application) 
                     } else d
                 }
                 updateDeviceListFromScan(discoveredMap, previousOnline)
+                // Enrich discovered hosts with real MAC/vendor data from kernel ARP table when available
+                val arpEntries = RootService.readArpTable(_rootStatus.value.isRootGranted, macVendorService)
+                if (arpEntries.isNotEmpty()) {
+                    _arpTable.value = arpEntries
+                    val arpByIp = arpEntries.associateBy { it.ip }
+                    discoveredMap.keys.toList().forEach { ip ->
+                        val entry = arpByIp[ip] ?: return@forEach
+                        val cur = discoveredMap[ip] ?: return@forEach
+                        if (!cur.hasMac || cur.vendor == "Unbekannt") {
+                            discoveredMap[ip] = cur.copy(
+                                mac = if (cur.hasMac) cur.mac else entry.mac,
+                                vendor = if (cur.vendor != "Unbekannt") cur.vendor else entry.vendor
+                            )
+                        }
+                    }
+                    updateDeviceListFromScan(discoveredMap, previousOnline)
+                }
                 computeRogueDiff(prefix, discoveredMap.values.toList())
                 _scanStatusLabel.value = "Fertig · ${discoveredMap.size} Geräte online"
                 _scanProgress.value = 1f

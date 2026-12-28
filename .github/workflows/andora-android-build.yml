@@ -20,6 +20,11 @@ on:
           - both
           - arm64-v8a
           - armeabi-v7a
+      publish_release:
+        description: "Publish a GitHub Release with the built APKs"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -217,7 +222,7 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [prepare-matrix, build-release]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -239,8 +244,8 @@ jobs:
       - name: Create GitHub Release and attach APKs
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: "Andora ${{ github.ref_name }}"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.prepare-matrix.outputs.version) }}
+          name: "Andora ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.prepare-matrix.outputs.version) }}"
           generate_release_notes: true
           files: |
             release-assets/*.apk

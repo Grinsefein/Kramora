@@ -98,6 +98,7 @@ import com.lateinlabs.andora.ui.screens.MonitoringScreen
 import com.lateinlabs.andora.ui.screens.OnboardingScreen
 import com.lateinlabs.andora.ui.screens.PassiveDiscoveryScreen
 import com.lateinlabs.andora.ui.screens.PortScannerScreen
+import com.lateinlabs.andora.ui.screens.RootDiagnosticsScreen
 import com.lateinlabs.andora.ui.screens.ScanScreen
 import com.lateinlabs.andora.ui.screens.SecurityScreen
 import com.lateinlabs.andora.ui.screens.SettingsScreen
@@ -128,6 +129,7 @@ private sealed interface AppRoute {
     data object Updater : AppRoute
     data object ToolLogs : AppRoute
     data object BugReport : AppRoute
+    data object RootDiagnostics : AppRoute
 }
 
 private data class NavTab(
@@ -154,6 +156,7 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
     val settings by viewModel.settings.collectAsState()
     val alertDiff by viewModel.pendingAlertDiff.collectAsState()
     val isScanning by viewModel.isScanning.collectAsState()
+    val rootStatus by viewModel.rootStatus.collectAsState()
     val isDark = when (settings.themeMode) {
         AppThemeMode.DARK -> true
         AppThemeMode.LIGHT -> false
@@ -425,19 +428,22 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                                         onShowMessage = ::showMessage
                                                     )
                                                     2 -> ToolsScreen(
+                                                        rootStatus = rootStatus,
                                                         onOpenPortScanner = { navigateTo(AppRoute.PortScanner()) },
                                                         onOpenSecurity = { navigateTo(AppRoute.Security) },
                                                         onOpenDiscovery = { navigateTo(AppRoute.Discovery) },
                                                         onOpenPassiveDiscovery = { navigateTo(AppRoute.PassiveDiscovery) },
                                                         onOpenMonitoring = { navigateTo(AppRoute.Monitoring) },
                                                         onOpenWol = { navigateTo(AppRoute.Wol()) },
-                                                        onOpenDiagnostics = { navigateTo(AppRoute.Diagnostics) }
+                                                        onOpenDiagnostics = { navigateTo(AppRoute.Diagnostics) },
+                                                        onOpenRootDiagnostics = { navigateTo(AppRoute.RootDiagnostics) }
                                                     )
                                                     else -> SettingsScreen(
                                                         viewModel = viewModel,
                                                         onOpenUpdater = { navigateTo(AppRoute.Updater) },
                                                         onOpenLogs = { navigateTo(AppRoute.ToolLogs) },
-                                                        onOpenBugReport = { navigateTo(AppRoute.BugReport) }
+                                                        onOpenBugReport = { navigateTo(AppRoute.BugReport) },
+                                                        onOpenRootDiagnostics = { navigateTo(AppRoute.RootDiagnostics) }
                                                     )
                                                 }
                                             }
@@ -501,6 +507,11 @@ private fun AndoraApp(viewModel: AndoraViewModel) {
                                         AppRoute.BugReport -> BugReportScreen(
                                             viewModel = viewModel,
                                             onBack = ::goHome
+                                        )
+                                        AppRoute.RootDiagnostics -> RootDiagnosticsScreen(
+                                            viewModel = viewModel,
+                                            onBack = ::goHome,
+                                            onShowMessage = ::showMessage
                                         )
                                     }
                                 }
