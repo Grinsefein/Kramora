@@ -34,7 +34,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JAVA_VERSION: "17"
+  JAVA_VERSION: "21"
+  GRADLE_VERSION: "9.3.1"
   ANDROID_COMPILE_SDK: "36"
   ANDROID_BUILD_TOOLS: "36.0.0"
 
@@ -45,27 +46,52 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platforms;android-36 build-tools;36.0.0"
+        uses: android-actions/setup-android@v4
+
+      - name: Ensure Android SDK Platform & Build-Tools
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK at: ${SDK_ROOT}"
+          export PATH="${SDK_ROOT}/cmdline-tools/latest/bin:${SDK_ROOT}/platform-tools:${PATH}"
+          if command -v sdkmanager >/dev/null 2>&1; then
+            { yes || true; } | sdkmanager --licenses >/dev/null 2>&1 || true
+            TO_INSTALL=()
+            [ -d "${SDK_ROOT}/platform-tools" ] || TO_INSTALL+=("platform-tools")
+            [ -d "${SDK_ROOT}/platforms/android-${ANDROID_COMPILE_SDK}" ] || TO_INSTALL+=("platforms;android-${ANDROID_COMPILE_SDK}")
+            [ -d "${SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS}" ] || TO_INSTALL+=("build-tools;${ANDROID_BUILD_TOOLS}")
+            if [ "${#TO_INSTALL[@]}" -gt 0 ]; then
+              echo "Installing Android SDK packages: ${TO_INSTALL[*]}"
+              sdkmanager "${TO_INSTALL[@]}"
+            else
+              echo "Required Android SDK packages are already installed."
+            fi
+          fi
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
 
       - name: Compile debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+        run: |
+          set -euo pipefail
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            ./gradlew :app:assembleDebug --stacktrace
+          else
+            echo "gradle-wrapper.jar not found in repo; using Gradle ${GRADLE_VERSION} from setup-gradle."
+            gradle :app:assembleDebug --stacktrace
+          fi
 
   prepare-matrix:
     name: Select Target ABIs
@@ -76,15 +102,16 @@ jobs:
       version: ${{ steps.read-version.outputs.version }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Read versionName from app/build.gradle.kts
         id: read-version
         run: |
+          set -euo pipefail
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF#refs/tags/v}"
           else
-            VERSION="$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+            VERSION="$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/' || true)"
             VERSION="${VERSION:-0.0.0}"
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
@@ -117,24 +144,41 @@ jobs:
         abi: ${{ fromJson(needs.prepare-matrix.outputs.abis) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platforms;android-36 build-tools;36.0.0"
+        uses: android-actions/setup-android@v4
+
+      - name: Ensure Android SDK Platform & Build-Tools
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK at: ${SDK_ROOT}"
+          export PATH="${SDK_ROOT}/cmdline-tools/latest/bin:${SDK_ROOT}/platform-tools:${PATH}"
+          if command -v sdkmanager >/dev/null 2>&1; then
+            { yes || true; } | sdkmanager --licenses >/dev/null 2>&1 || true
+            TO_INSTALL=()
+            [ -d "${SDK_ROOT}/platform-tools" ] || TO_INSTALL+=("platform-tools")
+            [ -d "${SDK_ROOT}/platforms/android-${ANDROID_COMPILE_SDK}" ] || TO_INSTALL+=("platforms;android-${ANDROID_COMPILE_SDK}")
+            [ -d "${SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS}" ] || TO_INSTALL+=("build-tools;${ANDROID_BUILD_TOOLS}")
+            if [ "${#TO_INSTALL[@]}" -gt 0 ]; then
+              echo "Installing Android SDK packages: ${TO_INSTALL[*]}"
+              sdkmanager "${TO_INSTALL[@]}"
+            else
+              echo "Required Android SDK packages are already installed."
+            fi
+          fi
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
 
       - name: Ensure debug keystore exists for fallback signing
         run: |
@@ -152,7 +196,15 @@ jobs:
           fi
 
       - name: Build release APK for ${{ matrix.abi }}
-        run: ./gradlew :app:assembleRelease -PtargetAbis="${{ matrix.abi }}" --stacktrace
+        run: |
+          set -euo pipefail
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            ./gradlew :app:assembleRelease -PtargetAbis="${{ matrix.abi }}" --stacktrace
+          else
+            echo "gradle-wrapper.jar not found in repo; using Gradle ${GRADLE_VERSION} from setup-gradle."
+            gradle :app:assembleRelease -PtargetAbis="${{ matrix.abi }}" --stacktrace
+          fi
 
       - name: Stage and optionally sign release APK
         env:
@@ -180,7 +232,7 @@ jobs:
           cp "${RAW_APK}" "${OUT_APK}"
 
           if [ -n "${KEYSTORE_BASE64}" ] && [ -n "${KEYSTORE_PASSWORD}" ] && [ -n "${KEY_ALIAS}" ] && [ -n "${KEY_PASSWORD}" ]; then
-            SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
             BUILD_TOOLS_DIR="${SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS}"
             if [ ! -d "${BUILD_TOOLS_DIR}" ]; then
               BUILD_TOOLS_DIR="$(ls -d "${SDK_ROOT}/build-tools/"* | sort -V | tail -n1)"
@@ -203,14 +255,14 @@ jobs:
             rm -f "${KEYSTORE_FILE}"
             echo "Signed ${OUT_APK} with release keystore from GitHub Secrets." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "⚠️ Release signing secrets not configured; keeping Gradle debug-signed APK (${OUT_APK}). Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD for consistent release signing." >> "$GITHUB_STEP_SUMMARY"
+            echo "Release signing secrets not configured; keeping Gradle debug-signed APK (${OUT_APK}). Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD for consistent release signing." >> "$GITHUB_STEP_SUMMARY"
           fi
 
           (cd dist && sha256sum "andora-v${VERSION}-${ABI}.apk" > "andora-v${VERSION}-${ABI}.apk.sha256")
           ls -lh dist/
 
       - name: Upload release APK artifact (${{ matrix.abi }})
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: andora-${{ matrix.abi }}-release
           path: |
@@ -228,7 +280,7 @@ jobs:
       contents: write
     steps:
       - name: Download all release APK artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: andora-*-release
           merge-multiple: true
@@ -236,13 +288,14 @@ jobs:
 
       - name: Combine SHA-256 checksums
         run: |
+          set -euo pipefail
           cd release-assets
           cat *.sha256 > SHA256SUMS.txt
           rm -f *.sha256
           ls -lh
 
       - name: Create GitHub Release and attach APKs
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.prepare-matrix.outputs.version) }}
           name: "Andora ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.prepare-matrix.outputs.version) }}"
