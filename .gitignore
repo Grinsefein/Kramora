@@ -1,0 +1,53 @@
+# Dependency / Flutter build outputs
+.dart_tool/
+.build/
+/build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+packages/
+linux/flutter/ephemeral/
+windows/flutter/ephemeral/
+macos/flutter/ephemeral/
+
+# Generated plugin build files
+flutter_export_environment.sh
+
+# Distribution / packaging
+*.tar.gz
+
+# Environment
+.env
+.env.local
+*.env.*
+
+# Logs
+*.log
+
+# Coverage
+coverage/
+
+# Temporary files
+*.tmp
+*.swp
+dump_project.py
+project_dump.txt
+
+# Scratch clone of the Ning reference app (used for targetSdk experiments)
+Ning/
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# DevTools local config
+devtools_options.yaml
+
+# OS generated files
+.DS_Store
+Thumbs.db

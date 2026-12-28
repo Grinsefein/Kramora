@@ -1,0 +1,1 @@
+# Andora proguard rules

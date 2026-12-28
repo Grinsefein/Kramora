@@ -1,0 +1,6 @@
+{
+  "name": "Andora",
+  "description": "Offline-first LAN network scanner, Wi-Fi analyzer, port scanner, defensive security auditor, mDNS/UPnP discovery, Wake-on-LAN, uptime monitor, and network diagnostics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

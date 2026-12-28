@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Andora</string>
+    <string name="app_subtitle">Netzwerk Scanner</string>
+    <string name="tab_scan">Scan</string>
+    <string name="tab_wifi">WLAN</string>
+    <string name="tab_tools">Tools</string>
+    <string name="tab_settings">Einstellungen</string>
+    <string name="cd_app_logo">Andora Radar Logo</string>
+    <string name="cd_toggle_theme">Farbschema umschalten</string>
+    <string name="cd_start_scan">Netzwerk-Scan starten</string>
+    <string name="cd_stop_scan">Netzwerk-Scan stoppen</string>
+    <string name="cd_alert_badge">Neue Geräte entdeckt</string>
+    <string name="cd_copy">Kopieren</string>
+    <string name="cd_back">Zurück</string>
+</resources>
