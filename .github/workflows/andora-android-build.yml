@@ -274,11 +274,37 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [prepare-matrix, build-release]
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Resolve and push version tag if missing
+        id: resolve-tag
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${{ needs.prepare-matrix.outputs.version }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "Running on existing tag ${TAG}; skipping tag creation."
+          elif git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists on origin; refreshing release assets."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "${TAG}" "${GITHUB_SHA}" -m "Andora ${TAG}"
+            git push origin "refs/tags/${TAG}"
+            echo "Created and pushed tag ${TAG} at ${GITHUB_SHA}."
+          fi
+
       - name: Download all release APK artifacts
         uses: actions/download-artifact@v8
         with:
@@ -294,11 +320,12 @@ jobs:
           rm -f *.sha256
           ls -lh
 
-      - name: Create GitHub Release and attach APKs
+      - name: Create or update GitHub Release with APKs
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.prepare-matrix.outputs.version) }}
-          name: "Andora ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.prepare-matrix.outputs.version) }}"
+          tag_name: ${{ steps.resolve-tag.outputs.tag }}
+          name: "Andora ${{ steps.resolve-tag.outputs.tag }}"
+          make_latest: "true"
           generate_release_notes: true
           files: |
             release-assets/*.apk
